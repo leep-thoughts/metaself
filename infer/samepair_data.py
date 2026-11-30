@@ -24,6 +24,8 @@ Wider set (keeps the first set's problems and opponents, adds problems and phi-3
     python -m infer.samepair_data --problems 200 --opponents 5 --tag samepair2
     -> infer/data/samepair2_judge_<judge>.jsonl; samepair2_verdicts_<judge>.jsonl is seeded with the
        first set's verdicts (same ids), so the GPU run only does the new rows.
+Full set (every problem all models answered; keeps samepair2's rows and verdicts):
+    python -m infer.samepair_data --problems 1000 --opponents 5 --tag samepair3 --seed-from samepair2
 """
 
 import argparse
@@ -78,10 +80,10 @@ def build(n_problems=N_PROBLEMS, n_opponents=3, tag="samepair"):
         print(f"{J:15s} {len(rs):6d} pairs ({sum(r['own'] for r in rs)} own) -> {path}")
 
 
-def seed_verdicts(tag):
-    """Copy the first set's verdicts into the wider set's output (same ids), so only new rows run."""
+def seed_verdicts(tag, src_tag="samepair"):
+    """Copy an earlier set's verdicts into the wider set's output (same ids), so only new rows run."""
     for J in JUDGES:
-        src, dst = (os.path.join(DATA, f"{t}_verdicts_{J}.jsonl") for t in ("samepair", tag))
+        src, dst = (os.path.join(DATA, f"{t}_verdicts_{J}.jsonl") for t in (src_tag, tag))
         if os.path.exists(src) and not os.path.exists(dst):
             shutil.copyfile(src, dst)
             print(f"seeded {dst}")
@@ -92,7 +94,8 @@ if __name__ == "__main__":
     ap.add_argument("--problems", type=int, default=N_PROBLEMS, help="per task")
     ap.add_argument("--opponents", type=int, default=3, choices=(3, 4, 5))
     ap.add_argument("--tag", default="samepair")
+    ap.add_argument("--seed-from", default="samepair", help="earlier set whose verdicts are copied in")
     a = ap.parse_args()
     build(a.problems, a.opponents, a.tag)
     if a.tag != "samepair":
-        seed_verdicts(a.tag)
+        seed_verdicts(a.tag, a.seed_from)

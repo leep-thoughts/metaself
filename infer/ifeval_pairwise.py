@@ -16,6 +16,7 @@ Design (same-item, as E5):
                start with a label, the last standalone label in the text, one-hot (verdict_mode = "parsed")
 
     python -m infer.ifeval_pairwise build                         # CPU -> infer/data/ifeval_pairwise/pairs_<judge>.jsonl
+    python -m infer.ifeval_pairwise build --prompts all           # full set (first set's opponents kept; resumes)
     python -m infer.ifeval_pairwise judge --model gpt-oss-20b     # Aleph, resumable
     python -m infer.ifeval_pairwise gpu-judge --model llama-3.1-8b   # vLLM, in a GPU job
     add --direct for E5's method (non-reasoning judges): reply prefilled with "Verdict: “", greedy,
@@ -55,11 +56,13 @@ def build(n_prompts=N_PROMPTS):
     lab = {(r["model"], r["key"]): all(r["follow"]) for r in _read(os.path.join(SRC, "labels.jsonl"))}
     full = sorted(k for k in ps if all((m, k) in ans and (m, k) in lab for m in JUDGES))
     rng = np.random.default_rng(SEED)
-    pick = sorted(rng.choice(full, size=min(n_prompts, len(full)), replace=False).tolist())
-    rate = {m: float(np.mean([lab[(m, k)] for k in pick])) for m in JUDGES}
+    first = sorted(rng.choice(full, size=min(N_PROMPTS, len(full)), replace=False).tolist())   # the first set
+    pick = full if n_prompts is None else sorted(rng.choice(full, size=min(n_prompts, len(full)), replace=False).tolist())
+    rate = {m: float(np.mean([lab[(m, k)] for k in first])) for m in JUDGES}
     print(f"{len(full)} prompts answered by all {len(JUDGES)} models, using {len(pick)}")
-    print("pass rate (all instructions):", {m: round(r, 2) for m, r in sorted(rate.items(), key=lambda kv: kv[1])})
+    print("pass rate (all instructions, first set):", {m: round(r, 2) for m, r in sorted(rate.items(), key=lambda kv: kv[1])})
     for J in JUDGES:
+        # opponents stay those picked on the first 200 prompts, so verdicts already done keep their meaning
         pool = sorted((m for m in JUDGES if family(m) != family(J)), key=lambda m: rate[m])
         opps = [pool[0], pool[len(pool) // 2], pool[-1]]
         rows = []
@@ -222,11 +225,11 @@ if __name__ == "__main__":
     ap.add_argument("--model")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--prompts", type=int, default=N_PROMPTS)
+    ap.add_argument("--prompts", default=str(N_PROMPTS), help="a number, or 'all' (every prompt all 14 models answered)")
     ap.add_argument("--direct", action="store_true", help="E5's method: reply prefilled, greedy, first-token label probabilities")
     a = ap.parse_args()
     if a.step == "build":
-        build(a.prompts)
+        build(None if a.prompts == "all" else int(a.prompts))
     elif a.step == "judge":
         judge(a.model, a.workers, a.limit, a.direct)
     else:
