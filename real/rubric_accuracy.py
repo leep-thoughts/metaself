@@ -129,7 +129,7 @@ def main():
                     d["v"] = np.where(d.own, base_v + PI * (1 - base_v), base_v)
                     m1 = estimate_w(d)
                     d["v"] = base_v
-                    if (k.v[~k.y]).mean() < MIN_FPR_RATIO:      # ratio's denominator too small
+                    if (k.v[~k.y]).mean() < MIN_FPR_RATIO:      # ratio's denominator near 0 within a third
                         m0["hspp_rub_ratio"] = m1["hspp_rub_ratio"] = np.nan
                     row = {"judge": J, "target": G, "set": name, "bin": b,
                            "eval_acc": balanced_acc(k.v.to_numpy(), k.y.to_numpy()),

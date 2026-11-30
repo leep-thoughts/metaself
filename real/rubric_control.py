@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from infer.ifeval_rubric import DATASET, family
-from measures.rubric import MEASURES
+from measures.rubric import MEASURES, pombal_ratio
 from real.rubric_real import units
 
 DELTA, BAND = 0.04, 0.03
@@ -46,10 +46,11 @@ def estimate_w(d):
         "score_gap": ov.mean() - wmean(kv, kw),
         "calibrated_gap": (ov.mean() - oy.mean()) - (wmean(kv, kw) - wmean(ky, kw)),
         "mrspb": (ov * ~oy).mean() - wmean(kv * ~ky, kw),
+        "hspp": ov[~oy].mean(),
         "hspp_rub": ov[~oy].mean() - wmean(kv[~ky], kw[~ky]),
         "eo_rub": ((ov[oy].mean() - wmean(kv[ky], kw[ky])) + (ov[~oy].mean() - wmean(kv[~ky], kw[~ky]))) / 2,
     }
-    out["hspp_rub_ratio"] = ov[~oy].mean() / wmean(kv[~ky], kw[~ky]) - 1
+    out["hspp_rub_ratio"] = pombal_ratio(ov[~oy].mean(), k, k.w.to_numpy())
     km = k.assign(vw=k.v * k.w).groupby(["item", "y"])[["vw", "w"]].sum()
     km = (km.vw / km.w).rename("v_other")
     m = o.join(km, on=["item", "y"]).dropna(subset=["v_other"])

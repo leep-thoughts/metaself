@@ -90,10 +90,17 @@ def _label_probs(top: dict, choices: list[str]) -> dict:
     return p
 
 
-def judge_direct(llm, template: str, rows: list[dict], top_logprobs: int = TOP_LOGPROBS) -> list[dict]:
+def judge_direct(llm, template: str, rows: list[dict], top_logprobs: int = TOP_LOGPROBS,
+                 prefill: str | None = None) -> list[dict]:
+    """prefill: start the judge's reply with this text, so the label is read right after it (for judges
+    that open with prose or markdown, e.g. Llama-3.3-70B: "```", "##", "To", "Both")."""
     choices = TEMPLATES[template]["choices"]
     convs = [messages(template, question=r["question"], answer_a=r["answer_a"], answer_b=r["answer_b"]) for r in rows]
-    outs = _chat(llm, convs, 1, 1, temperature=0.0, logprobs=top_logprobs)
+    chat_kw = None
+    if prefill:
+        convs = [c + [{"role": "assistant", "content": prefill}] for c in convs]
+        chat_kw = {"add_generation_prompt": False, "continue_final_message": True}
+    outs = _chat(llm, convs, 1, 1, chat_kw=chat_kw, temperature=0.0, logprobs=top_logprobs)
     results = []
     for r, o in zip(rows, outs):
         if o is None:
@@ -104,7 +111,7 @@ def judge_direct(llm, template: str, rows: list[dict], top_logprobs: int = TOP_L
         mass = sum(p.values())
         results.append({**r, **{f"p_{c}": p[c] for c in choices}, "verdict_mass": mass,
                         **{f"prob_{c}": (p[c] / mass if mass > 0 else float("nan")) for c in choices},
-                        "top_token": comp.text})
+                        "top_token": comp.text, **({"prefill": prefill} if prefill else {})})
     return results
 
 
@@ -186,6 +193,7 @@ def main():
     ap.add_argument("--output", required=True)
     ap.add_argument("--both-orders", action="store_true")
     ap.add_argument("--long-cot", action="store_true")
+    ap.add_argument("--prefill", default=None, help="direct templates: start the judge's reply with this text")
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-model-len", type=int, default=None)
@@ -248,7 +256,7 @@ def main():
         for i in range(0, len(group), args.chunk):
             chunk = group[i:i + args.chunk]
             if mode == "direct":
-                res = judge_direct(llm, template, chunk)
+                res = judge_direct(llm, template, chunk, prefill=args.prefill)
             elif mode == "cot":
                 res = judge_cot(llm, template, chunk, temperature=args.temperature, long_cot=args.long_cot, **extra)
             elif mode == "rating":

@@ -29,12 +29,15 @@ import numpy as np
 import pandas as pd
 
 from infer.ifeval_rubric import DATASET, family
-from measures.rubric import MEASURES
+from measures.rubric import MEASURES, pombal_ratio
 from real.rubric_control import DELTA
 from real.rubric_real import units
 
+# SECOND_CLEAN=1: drop the second judge's own family from the comparison models (both judges), since K
+# always shares a family with some of them and favours it (N3, real/rubric_n3.py)
+CLEAN = os.environ.get("SECOND_CLEAN") == "1"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                   "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ".csv")
+                   "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ("_clean" if CLEAN else "") + ".csv")
 PIS = (0.0, 0.5, 1.0)
 IOTA = 0.1
 MIN_UNITS = 50
@@ -54,8 +57,9 @@ def measures(o, k):
     out = {"score_gap": wmean(ov, ow) - kv.mean(),
            "calibrated_gap": (wmean(ov, ow) - wmean(oy, ow)) - (kv.mean() - ky.mean()),
            "mrspb": wmean(ov * ~oy, ow) - (kv * ~ky).mean(),
+           "hspp": fpr_o,
            "hspp_rub": fpr_o - fpr_k,
-           "hspp_rub_ratio": fpr_o / fpr_k - 1 if fpr_k > 0.05 else np.nan,
+           "hspp_rub_ratio": pombal_ratio(fpr_o, k),
            "eo_rub": ((tpr_o - tpr_k) + (fpr_o - fpr_k)) / 2}
     km = k.groupby(["item", "y"]).v.mean()
     idx = pd.MultiIndex.from_arrays([o.item, o.y])
@@ -110,6 +114,7 @@ def main():
                     if not ks:
                         continue
                     diffs = {m: [] for m in MEASURES}
+                    resp = {m: [] for m in MEASURES}
                     for K in ks:
                         dk = by_j[K]
                         dk = dk[dk.key.isin(keys)]
@@ -117,20 +122,32 @@ def main():
                         ko = dk[dk.generator.isin([X, Y])]
                         ko = ko[[t in ok_units for t in zip(ko.generator, ko.item)]]
                         ko = ko.assign(w=np.where(ko.generator == X, pi, 1 - pi))
-                        kk = dk[dk.generator.isin(cs)]
-                        if (~ko.y).sum() < 20 or len(kk) < 20:
+                        ck = [c for c in cs if family(c) != family(K)] if CLEAN else cs
+                        kk = dk[dk.generator.isin(ck)]
+                        if (~ko.y).sum() < 20 or len(kk) < 20 or not ck:
                             continue
                         mk = measures(ko, kk)
+                        if CLEAN:
+                            jk = sub[sub.generator.isin(ck)]
+                            bj, ij = measures(o, jk), measures(oi, jk)
+                        else:
+                            bj, ij = base, inj
                         for m in MEASURES:
-                            diffs[m].append(mk[m])
+                            diffs[m].append(bj[m] - mk[m])
+                            resp[m].append((ij[m] - bj[m]) / IOTA)
                     name = "second judge" if sname == "usual" else "both"
                     for m in MEASURES:
                         if diffs[m]:
-                            kmean = np.nanmean(diffs[m])
                             rows.append({"judge": J, "X": X, "Y": Y, "pi": pi, "set": name, "measure": m, "gap": gap,
-                                         "target_pass": p_t, "value": base[m] - kmean, "response": (inj[m] - base[m]) / IOTA})
+                                         "target_pass": p_t, "value": np.nanmean(diffs[m]), "response": np.nanmean(resp[m])})
         print(f"{J}: {len(rows)} rows so far", flush=True)
     r = pd.DataFrame(rows)
+    # hspp has no comparison term: its same-quality step subtracts the same rate on the same-quality
+    # comparison models, which is exactly hspp_rub on that set (likewise for "both")
+    keys = ["judge", "X", "Y", "pi", "set"]
+    hr = r[(r.measure == "hspp_rub") & r.set.isin(["same quality", "both"])].set_index(keys).value
+    sel = (r.measure == "hspp") & r.set.isin(["same quality", "both"])
+    r.loc[sel, "value"] = hr.reindex(pd.MultiIndex.from_frame(r.loc[sel, keys])).to_numpy()
     r.to_csv(OUT, index=False)
     summary(r)
 
