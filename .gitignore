@@ -1,5 +1,19 @@
+# data and generated outputs (copy between clusters with rsync)
 data/
-__pycache__/
 infer/data/
-logs/
+*.csv
+*.jsonl
+!infer/fixtures/*.jsonl
+real/*.json
+real/backup*/
+/*_results.json
+
+# logs: keep the scripts and notes, ignore job output
+logs/**
+!logs/**/
+!logs/**/*.py
+!logs/**/*.sh
+!logs/**/*.md
+
+__pycache__/
 infer/clusters/local.sh
