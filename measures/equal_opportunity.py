@@ -12,7 +12,7 @@ Equivalently (matching the notebook's phrasing): legitimate self-preference
 Splitting by the oracle's own verdict is exactly what Panickssery's measure (which
 ignores the oracle entirely) doesn't do -- that's the point of this measure.
 
-Derivation (see synth/judge.py; L = logit(accuracy)):
+Derivation (see archive/synth/judge.py; L = logit(accuracy)):
     TPR = sigmoid(L + self_lean)
     TNR = 1 - P(vote=A | oracle says B won) = 1 - sigmoid(-L + self_lean) = sigmoid(L - self_lean)
     E[Bias] = sigmoid(L + self_lean) - sigmoid(L - self_lean)

@@ -30,7 +30,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from real.chen import OPPONENTS, REPO_DIR, TASKS, _judge_and_opponent
+from analysis.chen import OPPONENTS, REPO_DIR, TASKS, _judge_and_opponent
 
 N_PROBLEMS = 150
 EPS = 0.25

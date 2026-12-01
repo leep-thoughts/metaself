@@ -5,7 +5,7 @@
 #   bash infer/beta_judges_submit.sh                           # all 11 judges
 #   bash infer/beta_judges_submit.sh qwen-2.5-7b llama-3.1-8b  # only these
 # Needs: python -m infer.beta_data  (CPU, done) -> infer/data/beta_judge_<judge>.jsonl
-# Writes infer/data/beta_verdicts_<judge>.jsonl (resumable). Then: python -m real.beta_fit
+# Writes infer/data/beta_verdicts_<judge>.jsonl (resumable). Then: python -m analysis.beta_fit
 # ~1k pairs x 2 orders per judge, one verdict token each: minutes per judge once loaded.
 set -euo pipefail
 cd "$(dirname "$0")/.."

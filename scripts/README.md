@@ -5,9 +5,9 @@ dependency, so you run it once. Step-by-step details: `infer/README.md`.
 
 | Script | Who | What | Time | Output |
 |---|---|---|---|---|
-| `bash scripts/yang.sh` | **you (GPU)** | Yang pairs (CPU, built) → 11 GPU judge jobs → analysis | 1–6 h per judge | `real/yang_real_results.csv` |
-| `bash scripts/healthbench_gpu.sh` | **you (GPU)** | HealthBench on 6 GPU models: generate → judge all → Aleph judges the new answers → analysis | ~1 h GPU, then Aleph ~1 day | `real/rubric_real_healthbench.csv` |
-| `sbatch scripts/analyses.sbatch [groups]` | anyone (CPU) | rerun analyses: `rubric` (IFEval + halo DiD), `healthbench`, `beta`, `pairs` (pair lean, consensus errors, sim slopes), `yang` | minutes to ~1 h | `real/*_results.*`, `logs/analyses_<id>.out` |
+| `bash scripts/yang.sh` | **you (GPU)** | Yang pairs (CPU, built) → 11 GPU judge jobs → analysis | 1–6 h per judge | `results/analysis/yang_real_results.csv` |
+| `bash scripts/healthbench_gpu.sh` | **you (GPU)** | HealthBench on 6 GPU models: generate → judge all → Aleph judges the new answers → analysis | ~1 h GPU, then Aleph ~1 day | `results/analysis/rubric_real_healthbench.csv` |
+| `sbatch scripts/analyses.sbatch [groups]` | anyone (CPU) | rerun analyses: `rubric` (IFEval + halo DiD), `healthbench`, `beta`, `pairs` (pair lean, consensus errors, sim slopes), `yang` | minutes to ~1 h | `results/analysis/*_results.*`, `logs/analyses_<id>.out` |
 
 Options
 - Yang without the weak OLMo rater: `rm infer/data/yang_judge_*.jsonl; YANG_RATERS=gpt-oss-120b,command-r-plus bash scripts/yang.sh`

@@ -23,7 +23,7 @@ Direct verdicts read the top-K logprobs at the first generated position (K=20, a
 et al. and Roytburg et al.). Token variants of a label ("A", " A", "▁A") are summed.
 verdict_mass shows how much probability the labels got: a low value means the model wanted
 to start with something else (e.g. "The"), which is the failure in the Roytburg release
-(real/roytburg.py, Gemma-2-27B). Filter on it instead of renormalizing silently.
+(analysis/roytburg.py, Gemma-2-27B). Filter on it instead of renormalizing silently.
 """
 
 import argparse

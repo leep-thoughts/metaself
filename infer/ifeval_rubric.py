@@ -21,7 +21,7 @@ All steps are resumable (rows already in the output are skipped).
 HealthBench (RUBRIC_DATASET=healthbench): Pombal's 100-prompt subset (hb_data/hb_short.jsonl,
 1,157 criteria, 342 with negative points), multi-turn prompts, HealthBench's own grader prompt
 (verbatim). No checker: the reference label is a committee vote of judges outside the judge's
-family (real/rubric_real.py), as Pombal's healthbench_meta_eval_committee.py. Files go to
+family (analysis/rubric_real.py), as Pombal's healthbench_meta_eval_committee.py. Files go to
 infer/data/healthbench/; `label` does nothing.
     RUBRIC_DATASET=healthbench python -m infer.ifeval_rubric generate --model gemma-4-31b
 """
@@ -253,7 +253,7 @@ def _checker():
 def label():
     """True labels with the IFEval checker (strict), for every answer file."""
     if DATASET != "ifeval":
-        print(f"{DATASET}: no checker, labels come from the judge committee (real/rubric_real.py)")
+        print(f"{DATASET}: no checker, labels come from the judge committee (analysis/rubric_real.py)")
         return
     reg = _checker()
     ps = {p["key"]: p for p in prompts()}

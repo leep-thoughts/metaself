@@ -36,7 +36,7 @@ import shutil
 import numpy as np
 
 from infer.yang_data import DATA, JUDGES, TASKS, load_answers
-from real.roytburg import family
+from analysis.roytburg import family
 
 N_PROBLEMS = 100
 SEED = 11

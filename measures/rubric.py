@@ -21,7 +21,7 @@ yang_inst      rubric Yang, answer level; yang_crit: rubric Yang, criterion leve
                simulator counterpart); extra(o, k, iota) computes them.
 
 estimate(...) computes them from per-unit data; expected(...) from the simulator's
-quadrature (synth/rubric.py).
+quadrature (archive/synth/rubric.py).
 """
 
 import numpy as np

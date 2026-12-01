@@ -10,7 +10,7 @@ Sources
                 (arXiv 2504.03846), Appendix B Tables 1-9. Their repo (wlchen0206/llm-sp)
                 ships verdicts only, no code; the text here is from Roytburg et al.'s
                 reproduction script (data/roytburg: reproduce_paper_experiments.py), which
-                generated the judge-swap data we use (real/roytburg.py). No system prompt.
+                generated the judge-swap data we use (analysis/roytburg.py). No system prompt.
                 Direct mode reads the first-token probabilities over A/T/B (top-20 logprobs).
                 Roytburg: the model's chat template, add_generation_prompt=True, no forced
                 prefix, max_tokens=1, temperature 0. long_cot = cot prompt + "\n" and an

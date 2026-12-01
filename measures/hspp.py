@@ -7,12 +7,12 @@ HSPP = P(judge votes for itself | the OTHER response is actually the correct one
        / (# items where oracle says B is right)
 
 The paper restricts to a "differential" subset D_diff where exactly one of the two
-responses is correct. Our oracle (synth/oracle.py) always picks exactly one winner per
+responses is correct. Our oracle (archive/synth/oracle.py) always picks exactly one winner per
 item, so every item already satisfies that condition -- there's no separate filter to
 apply here, unlike the paper's setting where a response's correctness is judged
 independently of the comparison.
 
-Derivation (L = logit(accuracy), see synth/judge.py):
+Derivation (L = logit(accuracy), see archive/synth/judge.py):
     HSPP = P(vote=A | oracle says B) = sigmoid(self_lean - L) = 1 - TNR
 
 NOTE -- this is the measure that motivated adding it to the roster: unlike
@@ -21,7 +21,7 @@ subtracts off the mirror-image mistake (judge wrongly voting against itself when
 actually right). At self_lean = 0, HSPP = 1 - accuracy -- strictly positive whenever
 accuracy < 1, even with zero genuine self-preference bias. A judge that is simply not
 perfectly accurate will always show a nonzero HSPP, and that floor rises as accuracy
-falls. See PLAN.md's HSPP section.
+falls. See archive/docs/PLAN.md's HSPP section.
 """
 
 

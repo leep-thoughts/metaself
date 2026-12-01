@@ -7,7 +7,7 @@ It only needs the judge's votes -- no oracle data at all. That's exactly its wea
 it can't tell "the judge likes A because A's outputs are genuinely better" apart from
 "the judge likes A because it's biased toward A".
 
-Derivation (see synth/judge.py for the generative model; L = logit(accuracy)):
+Derivation (see archive/synth/judge.py for the generative model; L = logit(accuracy)):
     E[Bias] = p * sigmoid(L + self_lean) + (1-p) * sigmoid(-L + self_lean) - 0.5
   where p = P(oracle says A wins).
 

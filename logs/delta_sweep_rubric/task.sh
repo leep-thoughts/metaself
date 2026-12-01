@@ -7,4 +7,4 @@ export RUBRIC_DATASET=$ds MIX_DELTA=$d
 [ $ds = ifeval ] && export SECOND_CLEAN=1
 [ "$h" != full ] && export MIX_HALF=$h
 [ "$h" = full ] && [ "$d" = 0.04 ] && { echo "full 0.04 already done"; exit 0; }
-python -W ignore -m real.rubric_mixture > logs/delta_sweep_rubric/${ds}_d${d}_h${h}.log 2>&1
+python -W ignore -m analysis.rubric_mixture > logs/delta_sweep_rubric/${ds}_d${d}_h${h}.log 2>&1

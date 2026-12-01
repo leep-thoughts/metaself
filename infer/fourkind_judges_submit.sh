@@ -5,7 +5,7 @@
 #   bash infer/fourkind_judges_submit.sh                           # all 11 judges
 #   bash infer/fourkind_judges_submit.sh qwen-2.5-7b llama-3.1-8b  # only these
 # Needs: python -m infer.fourkind_data  (CPU, done) -> infer/data/fourkind_judge_<judge>.jsonl
-# Writes infer/data/fourkind_verdicts_<judge>.jsonl (resumable). Then: python -m real.fourkind
+# Writes infer/data/fourkind_verdicts_<judge>.jsonl (resumable). Then: python -m analysis.fourkind
 # ~3.6k pairs x 2 orders per judge, one verdict token each (about 3.5x the beta runs).
 set -euo pipefail
 cd "$(dirname "$0")/.."

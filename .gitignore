@@ -4,9 +4,7 @@ infer/data/
 *.csv
 *.jsonl
 !infer/fixtures/*.jsonl
-real/*.json
-real/backup*/
-/*_results.json
+results/
 
 # logs: keep the scripts and notes, ignore job output
 logs/**

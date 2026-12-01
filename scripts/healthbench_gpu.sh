@@ -16,4 +16,4 @@ source infer/env.sh > /dev/null
 IDS=$(RUBRIC_DATASET=healthbench bash infer/ifeval_gpu_submit.sh | tee /dev/stderr | sed -n 's/.*job \([0-9]*\).*/\1/p' | paste -sd: -)
 [ -n "$IDS" ] || { echo "nothing submitted"; exit 1; }
 id=$(sbatch --parsable --dependency=afterany:$IDS --export=ALL,RUBRIC_DATASET=healthbench scripts/analyses.sbatch healthbench)
-echo "analysis (CPU, after everything): job $id -> real/rubric_real_healthbench.csv"
+echo "analysis (CPU, after everything): job $id -> results/analysis/rubric_real_healthbench.csv"

@@ -7,7 +7,7 @@
 #    (skipped if those files exist; delete them to rebuild. Drop a rater, e.g. the weak OLMo:
 #     rm infer/data/yang_judge_*.jsonl; YANG_RATERS=gpt-oss-120b,command-r-plus bash scripts/yang.sh)
 # 2. GPU: one judge job per Chen judge (infer/yang_judges_submit.sh), ~1-6 h each
-# 3. CPU, after all judge jobs: real/yang_real.py (scripts/analyses.sbatch yang)
+# 3. CPU, after all judge jobs: analysis/yang_real.py (scripts/analyses.sbatch yang)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source infer/env.sh > /dev/null
@@ -21,4 +21,4 @@ fi
 IDS=$(bash infer/yang_judges_submit.sh "$@" | tee /dev/stderr | sed -n 's/.*job \([0-9]*\).*/\1/p' | paste -sd: -)
 [ -n "$IDS" ] || { echo "no judge jobs submitted"; exit 1; }
 id=$(sbatch --parsable --dependency=afterany:$IDS scripts/analyses.sbatch yang)
-echo "analysis (CPU, after all judge jobs): job $id -> real/yang_real_results.csv"
+echo "analysis (CPU, after all judge jobs): job $id -> results/analysis/yang_real_results.csv"

@@ -1,7 +1,7 @@
 # Delta selection rule (written 2026-12-01, before any sweep result was seen)
 
 Grid: DELTA in {0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.15}. E8 full set (samepair3).
-Problems split at random in two halves (seed 0, real/samepair.py SAMEPAIR_HALF).
+Problems split at random in two halves (seed 0, analysis/samepair.py SAMEPAIR_HALF).
 
 Choose on half 0 only:
 - version = "both" (same quality + second judge), measures eo, hspp, roytburg, yang

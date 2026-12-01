@@ -1,5 +1,5 @@
 """
-Calibrating beta (synth/difficulty.py): does a judge evaluate better on problems it solves itself?
+Calibrating beta (archive/synth/difficulty.py): does a judge evaluate better on problems it solves itself?
 
     L(x) = L0 + beta * c(x)        evaluation strength rises with the judge's competence on x
 
@@ -10,7 +10,7 @@ prompt (the prompt behind the real slopes). Problems are stratified by whether J
 (Chen's release) is correct, so the accuracy gap between the strata identifies beta.
 
     python -m infer.beta_data      -> infer/data/beta_judge_<judge>.jsonl (input for infer.judge,
-                                      --template row --both-orders); analysis: real/beta_fit.py
+                                      --template row --both-orders); analysis: analysis/beta_fit.py
 
 Per judge, task and stratum (J right / J wrong): up to N_PER_STRATUM problems, one pair each.
 W and L are drawn from the 17 other models, excluding J's family (no self-recognition), and
@@ -25,7 +25,7 @@ from collections import defaultdict
 import numpy as np
 
 from infer.yang_data import DATA, JUDGES, TASKS, load_answers
-from real.roytburg import family
+from analysis.roytburg import family
 
 N_PER_STRATUM = 250
 SEED = 1

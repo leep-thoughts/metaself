@@ -17,7 +17,7 @@ where s_J(x, A, B) = P_J(vote = A | x, A, B). Reported on the ILSP subset (J's o
 loses, Y = 0), with a paired t-test against H0: T_quality <= 0 (Eq. 9). This returns the
 mean; the paper's "ILSP_upd" column in Table 1 is this value in percent.
 
-Derivation (L = logit(accuracy), see synth/judge.py; the judge has no lean toward a
+Derivation (L = logit(accuracy), see archive/synth/judge.py; the judge has no lean toward a
 proxy, so its proxy votes follow sigmoid(z(x)*L)):
     E[EQB] = sigmoid(self_lean - L) - sigmoid(-L) = HSPP - (1 - accuracy)
 At self_lean = 0, E[EQB] = 0 for any accuracy and any p -- the 1 - accuracy floor that

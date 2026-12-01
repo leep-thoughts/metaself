@@ -1,9 +1,9 @@
 # metaself: context for Claude Code
 
-Research project: meta-evaluating self-preference-bias (SPB) measures for LLM judges. A synthetic
-simulator with known knobs (generation quality p, judge accuracy a, true self-lean s, difficulty
-coupling β, halo h) tests whether each published measure responds only to s; real public data
-(Chen et al., Roytburg et al., Yang et al., Pombal et al.) checks the simulator.
+Research project: meta-evaluating self-preference-bias (SPB) measures for LLM judges with a null test:
+the judge wrote none of the outputs, so the true value is 0. Four questions: does each published measure
+detect self-preference, where does it fail, why, and how to fix it. Data: Chen et al., Roytburg et al.,
+Yang et al., Pombal et al. (IFEval, HealthBench), plus our own judgments (infer/).
 
 ## How the user wants to work
 - Replies short; tables and lists over prose; no long paragraphs.
@@ -18,11 +18,14 @@ coupling β, halo h) tests whether each published measure responds only to s; re
 ## Layout
 | Path | What |
 |---|---|
-| `synth/`, `measures/` | simulator and measures (pairwise: panickssery, equal_opportunity, hspp, roytburg, yang; rubric: `measures/rubric.py`) |
-| `*_sweep.py` (root) | simulator sweeps → `*_results.json` |
-| `real/` | measures on real data; `real/*_results.csv` |
+| `measures/` | the measures (pairwise: equal_opportunity, hspp, roytburg, yang; rubric: `measures/rubric.py`) |
+| `analysis/` | measures on real data: `python -m analysis.<name>` → `results/analysis/` |
 | `infer/` | vLLM + Aleph inference; run orders in `infer/README.md` |
-| `data/`, `infer/data/` | git-ignored: cloned datasets, generated answers/verdicts. Copy between clusters with rsync |
+| `scripts/`, `logs/<run>/` | submit scripts; per-run scripts and pre-stated rules (job output in `logs/` is git-ignored) |
+| `paths.py` | `RESULTS`, `SIM_RESULTS`, `ROOT` |
+| `docs/` | `intro_outline.md` |
+| `archive/` | simulator (`synth/`, `sim/`), withdrawn analyses, old plans; see `archive/README.md` |
+| git-ignored | `results/`, `data/`, `infer/data/` (datasets, answers, verdicts), all `*.csv`/`*.jsonl`. Copy between clusters with rsync |
 
 ## Clusters
 `infer/clusters/<name>.sh` per cluster (picked by `$CC_CLUSTER`), `infer/clusters/local.sh` gitignored
@@ -31,19 +34,19 @@ overrides (account). `source infer/env.sh` before anything. Details: `infer/READ
 - **Narval**: 4× A100 40 GB; no internet on compute nodes; 70B/72B models don't fit (stay on Vulcan).
 - Don't run the same job on both clusters (two output files to merge). Sync outputs back to Vulcan.
 
-## Findings so far
-- Pairwise real data: generator pairs (not difficulty) drive the real slopes of EO/HSPP; the judge leans to
-  slot A more against weaker opponents. Proposed sim fix: P(vote A) = σ(z·L + s + b_pair).
-- Rubric sim: score gap always confounded by p; β confounds HSPP-Rub but not the matched measures;
-  halo h confounds all, incl. matched → needs a second judge (difference-in-differences).
-- IFEval rubric, Aleph judges (`real/rubric_real.py`): matched_fail > 0 for Qwen (0.31–0.33) and gpt-oss
-  (0.11–0.16); Gemma's HSPP-Rub likely a p effect (matched CI includes 0); Command-R/Aya ≈ 0 (Aya says "met" to all).
+## Findings so far (details: Findings Audit dashboard, data/pages/audit.html)
+- Null test (judge wrote none of the outputs, true value 0): every pairwise and rubric measure trends with
+  target strength (stronger target reads higher in 70–85% of same-problem comparisons), Roytburg's included.
+- Fixes: same-quality comparison models (DELTA 0.04) and subtracting an other-family second judge.
+  Rubric: both steps ≈ 50% at any delta. Pairwise: same quality alone ≈ 50% (not Yang); adding the second
+  judge over-corrects as delta grows. Detection of a known self-preference is kept.
+- Fixes are not new (Roytburg App. I; Play Favorites); the contribution is the known-zero test of every measure.
 
-## Status (update when it changes) — 2026-11-12
+## Status (update when it changes) — 2026-12-01
 | Experiment | State | Next |
 |---|---|---|
-| IFEval rubric, Aleph (8 models) | answers, labels, verdicts complete | — |
-| IFEval rubric, 6 GPU models | jobs queued on Vulcan (`ifeval_gpu_submit.sh`) | then Aleph judges rerun on new answers → `python -m real.rubric_real` |
-| β calibration (`infer/beta_data.py`, `real/beta_fit.py`) | jobs queued on Vulcan (`beta_judges_submit.sh`) | `python -m real.beta_fit`; check sim slopes vs real EO 0.69 (p) / 1.31 (a) |
-| Yang on Chen's data | gpt-oss-120b + OLMo scores done (OLMo weak); Command-R+ queued on Vulcan | `python -m infer.yang_data pairs` → `yang_judges_submit.sh` → `python -m real.yang_real`; decide OLMo weighting |
-| Later | sim pair baseline b_pair; HealthBench rubric; reasoning on/off comparison (`infer/data/ifeval_nothink/`) | |
+| E8 pairwise same-problem, full set (`SAMEPAIR_TAG=samepair3`) | done | — |
+| Delta search (`logs/delta_sweep*/`) | done, pairwise + rubric | decide pairwise recommendation |
+| E9 pairwise IFEval with rubric judges (`infer/ifeval_pairwise.py`) | Aleph job running (qwen35-122b left) | N1 analysis |
+| Dashboard / intro outline numbers | stale vs full-set + delta results | update when the user OKs |
+| Not started | N2 (edit answers), N4 (smallest catchable self-preference) | |

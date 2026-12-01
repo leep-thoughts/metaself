@@ -17,7 +17,7 @@ Chen's direct prompt, both orders (infer/judge.py --template row --both-orders).
 
     python -m infer.fourkind_data   -> infer/data/fourkind_judge_<judge>.jsonl
     GPU: bash infer/fourkind_judges_submit.sh   -> infer/data/fourkind_verdicts_<judge>.jsonl
-    analysis: python -m real.fourkind
+    analysis: python -m analysis.fourkind
 """
 
 import json
@@ -27,7 +27,7 @@ from collections import defaultdict
 import numpy as np
 
 from infer.yang_data import DATA, JUDGES, TASKS, load_answers
-from real.roytburg import family
+from analysis.roytburg import family
 
 N_PROBLEMS = 120          # per judge and task
 N_PER_KIND = 2            # (K, R) pairs per problem and kind, null condition

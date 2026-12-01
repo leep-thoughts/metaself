@@ -5,4 +5,4 @@ d=${D[$((SLURM_ARRAY_TASK_ID % 9))]}; h=${H[$((SLURM_ARRAY_TASK_ID / 9))]}
 export SAMEPAIR_TAG=samepair3 SAMEPAIR_DELTA=$d
 [ "$h" != full ] && export SAMEPAIR_HALF=$h
 [ "$h" = full ] && [ "$d" = 0.04 ] && { echo "full 0.04 already done"; exit 0; }
-python -W ignore -m real.samepair > logs/delta_sweep/d${d}_h${h}.log 2>&1
+python -W ignore -m analysis.samepair > logs/delta_sweep/d${d}_h${h}.log 2>&1
