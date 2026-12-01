@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from infer.ifeval_rubric import DATASET, family
-from measures.rubric import MEASURES
+from measures.rubric import EXTRA, INSTANCE, MEASURES, extra
 from real.rubric_control import DELTA, estimate_w
 from real.rubric_real import units
 
@@ -129,12 +129,14 @@ def main():
                     d["v"] = np.where(d.own, base_v + PI * (1 - base_v), base_v)
                     m1 = estimate_w(d)
                     d["v"] = base_v
+                    m1.update(extra(d[d.own], d[~d.own], PI))     # yes/no verdicts: each "not met" flipped with prob. PI
                     if (k.v[~k.y]).mean() < MIN_FPR_RATIO:      # ratio's denominator near 0 within a third
                         m0["hspp_rub_ratio"] = m1["hspp_rub_ratio"] = np.nan
+                        m0[INSTANCE] = m1[INSTANCE] = np.nan
                     row = {"judge": J, "target": G, "set": name, "bin": b,
                            "eval_acc": balanced_acc(k.v.to_numpy(), k.y.to_numpy()),
                            "gen_gap": o.y.mean() - k.y.mean()}
-                    for m in MEASURES:
+                    for m in MEASURES + EXTRA:
                         row[m] = m0[m]
                         row[m + "_resp"] = (m1[m] - m0[m]) / PI
                     if name == "Fix A":
@@ -178,7 +180,7 @@ def within_slope(x, cols):
 
 
 def summary(r):
-    cols = [m for m in MEASURES + ["waved_through"] if m in r]
+    cols = [m for m in MEASURES + EXTRA + ["waved_through"] if m in r]
     print("NULL TEST: slope with evaluation accuracy (within pairing, holding generation quality; want 0)")
     print(within_slope(r, cols).round(3).to_string(index=False))
     rc = [m + "_resp" for m in cols if m + "_resp" in r]

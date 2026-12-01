@@ -113,7 +113,7 @@ def main():
         pl = pd.read_csv(os.path.join(HERE, f"rubric_placebo_results{suf}.csv"))
         pl = pl[~pl.self].rename(columns={"generator": "target", "gap": "x"})
         res = {}
-        for m in ("score_gap", "calibrated_gap", "mrspb", "hspp", "hspp_rub", "hspp_rub_ratio", "eo_rub", "matched_fail", "matched_both"):
+        for m in ("score_gap", "calibrated_gap", "mrspb", "hspp", "hspp_rub", "hspp_rub_ratio", "hspp_inst_ratio", "yang_inst", "yang_crit", "eo_rub", "matched_fail", "matched_both"):
             res[m] = summarise(pl.assign(y=pl[m]))
             if ds == "ifeval" and m in ("hspp_rub", "matched_fail"):
                 points[f"rubric_{m}"] = pl[["judge", "x", m]].round(4).values.tolist()

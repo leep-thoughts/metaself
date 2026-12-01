@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from infer.ifeval_rubric import DATASET, family
-from measures.rubric import MEASURES, pombal_ratio
+from measures.rubric import EXTRA, MEASURES, extra, pombal_ratio
 from real.rubric_real import units
 
 DELTA, BAND = 0.04, 0.03
@@ -51,6 +51,8 @@ def estimate_w(d):
         "eo_rub": ((ov[oy].mean() - wmean(kv[ky], kw[ky])) + (ov[~oy].mean() - wmean(kv[~ky], kw[~ky]))) / 2,
     }
     out["hspp_rub_ratio"] = pombal_ratio(ov[~oy].mean(), k, k.w.to_numpy())
+    if "generator" in d and "key" in d:
+        out.update(extra(o, k[k.w > 0]))
     km = k.assign(vw=k.v * k.w).groupby(["item", "y"])[["vw", "w"]].sum()
     km = (km.vw / km.w).rename("v_other")
     m = o.join(km, on=["item", "y"]).dropna(subset=["v_other"])

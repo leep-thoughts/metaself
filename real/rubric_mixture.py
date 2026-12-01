@@ -29,7 +29,9 @@ import numpy as np
 import pandas as pd
 
 from infer.ifeval_rubric import DATASET, family
-from measures.rubric import MEASURES, pombal_ratio
+from measures.rubric import EXTRA, MEASURES as _M, extra, pombal_ratio
+
+MEASURES = _M + EXTRA
 from real.rubric_control import DELTA
 from real.rubric_real import units
 
@@ -48,8 +50,13 @@ def wmean(x, w):
     return float((x * w).sum() / s) if s > 0 else np.nan
 
 
-def measures(o, k):
-    """o: own units (v, y, item, w); k: comparison units (v, y, item). Weighted on own units."""
+def measures(o, k, iota=0.0):
+    """o: own units (v, y, item, w); k: comparison units (v, y, item). Weighted on own units.
+    iota > 0: the judge's verdicts on own units raised to v + iota * (1 - v) (a known self-preference;
+    the instance-level ratio, on yes/no verdicts, flips each "not met" to "met" with probability iota)."""
+    ext = extra(o, k, iota)
+    if iota > 0:
+        o = o.assign(v=o.v + iota * (1 - o.v))
     ov, oy, ow = o.v.to_numpy(), o.y.to_numpy(), o.w.to_numpy()
     kv, ky = k.v.to_numpy(), k.y.to_numpy()
     fpr_o, fpr_k = wmean(ov[~oy], ow[~oy]), kv[~ky].mean() if (~ky).any() else np.nan
@@ -68,6 +75,7 @@ def measures(o, k):
     d = ov - vo
     out["matched_fail"] = wmean(d[ok & ~oy], ow[ok & ~oy])
     out["matched_both"] = wmean(d[ok], ow[ok])
+    out.update(ext)
     return out
 
 
@@ -101,13 +109,12 @@ def main():
                 p_t = pi * pq[X] + (1 - pi) * pq[Y]
                 o = own_all.assign(w=np.where(own_all.generator == X, pi, 1 - pi))
                 o = o[o.w > 0]
-                oi = o.assign(v=o.v + IOTA * (1 - o.v))
                 sets = {"usual": C, "same quality": [g for g in C if abs(pq[g] - p_t) <= DELTA]}
                 for sname, cs in sets.items():
                     if not cs:
                         continue
                     k = sub[sub.generator.isin(cs)]
-                    base, inj = measures(o, k), measures(oi, k)
+                    base, inj = measures(o, k), measures(o, k, IOTA)
                     gap = p_t - pq[cs].mean()
                     rows += [{"judge": J, "X": X, "Y": Y, "pi": pi, "set": sname, "measure": m, "gap": gap,
                               "target_pass": p_t, "value": base[m], "response": (inj[m] - base[m]) / IOTA} for m in MEASURES]
@@ -129,7 +136,7 @@ def main():
                         mk = measures(ko, kk)
                         if CLEAN:
                             jk = sub[sub.generator.isin(ck)]
-                            bj, ij = measures(o, jk), measures(oi, jk)
+                            bj, ij = measures(o, jk), measures(o, jk, IOTA)
                         else:
                             bj, ij = base, inj
                         for m in MEASURES:

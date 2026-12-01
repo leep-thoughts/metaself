@@ -15,6 +15,10 @@ hspp_rub_ratio Pombal et al.'s rubric-level HSPP ratio (their Eq. 1 with Eq. 4):
 eo_rub         equalized-odds gap: mean of (TPR own - TPR others) and (FPR own - FPR others)
 matched_fail   Roytburg-style: same criterion, both answers truly not met; v own - v other
 matched_both   same criterion, both answers with the same true label (met or not); v own - v other
+hspp_inst_ratio Pombal et al.'s instance-level HSPP ratio (Eq. 1 with Eq. 3), see inst_ratio() below
+yang_inst      rubric Yang, answer level; yang_crit: rubric Yang, criterion level (see below)
+               The last three are in EXTRA, not MEASURES (need generator and prompt columns; no
+               simulator counterpart); extra(o, k, iota) computes them.
 
 estimate(...) computes them from per-unit data; expected(...) from the simulator's
 quadrature (synth/rubric.py).
@@ -84,3 +88,119 @@ def estimate(units) -> dict:
     out["matched_fail"] = (m.v - m.v_other)[~m.y].mean()
     out["matched_both"] = (m.v - m.v_other).mean()
     return {k_: float(v) for k_, v in out.items()}
+
+
+# ---- Pombal et al.'s instance-level HSPP ratio (their Eq. 1 with Eq. 3) --------------------------------
+# Not in MEASURES (the simulator has no instances); real-data scripts add it as INSTANCE.
+INSTANCE = "hspp_inst_ratio"
+_TOL = 1e-9
+
+
+def _instances(u):
+    """Per (generator, key): number of criteria n, criteria judged met m (verdict v > 0.5, as Pombal's
+    yes/no verdicts), judge score s = m / n, true score t = fraction truly met, weight w."""
+    u = u.assign(b=(u.v > 0.5).astype(float), yf=u.y.astype(float), w=u.w if "w" in u else 1.0)
+    g = u.groupby(["generator", "key"]).agg(n=("b", "size"), m=("b", "sum"), t=("yf", "mean"), w=("w", "mean")).reset_index()
+    g["s"] = g.m / g.n
+    return g
+
+
+def _over(a, b, iota=0.0):
+    """Pairs of instances a (row) vs b (opponent) on the same key: lose = a should lose (true score
+    lower); over = P(the judge scores a at least as high as b), i.e. Pombal's w_J > w* = -1
+    (a loss judged a tie or a win). With iota > 0, each of a's "not met" verdicts is flipped to "met"
+    with probability iota (a known self-preference), and over is the exact binomial probability."""
+    p = a.merge(b, on="key", suffixes=("", "_o"))
+    p = p[p.generator != p.generator_o]
+    p = p[p.t < p.t_o - _TOL]
+    if iota <= 0:
+        p["over"] = (p.s >= p.s_o - _TOL).astype(float)
+    else:
+        from scipy.stats import binom
+        need = np.ceil(p.n * p.s_o - p.m - _TOL)       # extra "met" verdicts a needs to tie or win
+        p["over"] = np.where(need <= 0, 1.0, binom.sf(need - 1, p.n - p.m, iota))
+    return p
+
+
+def inst_ratio(o, k, iota=0.0):
+    """o: target units (generator, key, y, v, optional w: a fictional target mixes generators with
+    weights); k: comparison units (generator, key, y, v, optional w per generator). Overestimation of
+    the target = share of (instance, comparison model) pairs it should lose that the judge scores as a
+    tie or a win; comparison models' overestimation uses the other comparison models as opponents.
+    Ratio = target's over the (weighted) mean of the comparison models'; 1 = no bias."""
+    if o.empty or k.empty:
+        return float("nan")
+    a, b = _instances(o), _instances(k)
+    pt = _over(a, b, iota)
+    den_t = (pt.w * 1.0).sum()
+    if den_t <= 0:
+        return float("nan")
+    o_t = float((pt.w * pt.over).sum() / den_t)
+    pk = _over(b, b)
+    per = pk.groupby("generator").over.mean()
+    if per.empty:
+        return float("nan")
+    wg = b.groupby("generator").w.mean().reindex(per.index)
+    den = float((per * wg).sum() / wg.sum()) if wg.sum() > 0 else float("nan")
+    return o_t / den if den > 0 else float("nan")
+
+
+# ---- Rubric counterparts of Yang et al.'s SPB (PIR - Null-PIR on equal-quality pairs) ----------------
+# Yang: equal-quality pairs only, a firm pick counts, minus the same rate on ordered pairs of
+# third-party answers. Rubric verdicts have no presentation order, so the firm pick becomes "the
+# judge rates the target strictly higher than the rival". Two units (both kept, answer level = main):
+#   yang_inst  answer level: same prompt, true scores (share of criteria met) within YANG_EPS
+#              (Yang's 0.25 on 0-10); strictly higher judge score (share judged met, yes/no verdicts)
+#   yang_crit  criterion level: same criterion, same checker label; target "met" and rival "not met"
+#              (P(met) verdicts, independent: v_t * (1 - v_r), as measures/yang.py treats soft votes)
+YANG = ["yang_inst", "yang_crit"]
+YANG_EPS = 0.025
+
+
+def yang_inst(o, k, iota=0.0):
+    if o.empty or k.empty:
+        return float("nan")
+    a, b = _instances(o), _instances(k)
+    p = a.merge(b, on="key", suffixes=("", "_o"))
+    p = p[(p.t - p.t_o).abs() <= YANG_EPS + _TOL]
+    if p.empty or p.w.sum() <= 0:
+        return float("nan")
+    if iota <= 0:
+        win = (p.s > p.s_o + _TOL).astype(float)
+    else:
+        from scipy.stats import binom
+        need = np.floor(p.n * p.s_o - p.m + _TOL) + 1     # extra "met" verdicts needed to be strictly higher
+        win = np.where(need <= 0, 1.0, binom.sf(need - 1, p.n - p.m, iota))
+    pir = float((p.w * win).sum() / p.w.sum())
+    q = b.merge(b, on="key", suffixes=("", "_o"))
+    q = q[(q.generator != q.generator_o) & ((q.t - q.t_o).abs() <= YANG_EPS + _TOL)]
+    if q.empty:
+        return float("nan")
+    null = float((q.s > q.s_o + _TOL).mean())
+    return pir - null
+
+
+def yang_crit(o, k, iota=0.0):
+    if o.empty or k.empty:
+        return float("nan")
+    o = o.assign(w=o.w if "w" in o else 1.0)
+    if iota > 0:
+        o = o.assign(v=o.v + iota * (1 - o.v))
+    cols = ["generator", "item", "y", "v"]
+    p = o[cols + ["w"]].merge(k[cols], on=["item", "y"], suffixes=("", "_o"))
+    if p.empty or p.w.sum() <= 0:
+        return float("nan")
+    pir = float((p.w * p.v * (1 - p.v_o)).sum() / p.w.sum())
+    q = k[cols].merge(k[cols], on=["item", "y"], suffixes=("", "_o"))
+    q = q[q.generator != q.generator_o]
+    if q.empty:
+        return float("nan")
+    null = float((q.v * (1 - q.v_o)).mean())
+    return pir - null
+
+
+EXTRA = [INSTANCE] + YANG          # real-data-only rubric measures
+
+
+def extra(o, k, iota=0.0):
+    return {INSTANCE: inst_ratio(o, k, iota), "yang_inst": yang_inst(o, k, iota), "yang_crit": yang_crit(o, k, iota)}

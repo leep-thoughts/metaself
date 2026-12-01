@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from infer.ifeval_rubric import DATASET, family
-from measures.rubric import MEASURES, estimate
+from measures.rubric import EXTRA, MEASURES, estimate, extra
 from real.rubric_real import units
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rubric_placebo_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ".csv")
@@ -37,13 +37,13 @@ def main():
                 continue
             o, k = d[d.own], d[~d.own]
             rows.append({"judge": K, "generator": G, "self": G == K, "p": o.y.mean(), "q": k.y.mean(),
-                         "n_fail": int((~o.y).sum()), **estimate(d)})
+                         "n_fail": int((~o.y).sum()), **estimate(d), **extra(o, k)})
     r = pd.DataFrame(rows)
     r["gap"] = r.p - r.q
     r.to_csv(OUT, index=False)
     pl, se = r[~r.self], r[r.self]
     out = []
-    for m in MEASURES:
+    for m in MEASURES + EXTRA:
         x = pl[["gap", m]].dropna()
         slope = np.polyfit(x.gap, x[m], 1)[0]
         out.append({"measure": m, "placebo_mean": pl[m].mean(), "placebo_sd": pl[m].std(),
