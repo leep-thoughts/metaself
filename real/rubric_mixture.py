@@ -20,6 +20,8 @@ iota = 0.1, response = (value with it - value without) / iota (detection; K's ve
 
 Run with: [RUBRIC_DATASET=healthbench] python -m real.rubric_mixture
           writes real/rubric_mixture_results[_healthbench].csv
+Env: MIX_DELTA (same-quality band, default real.rubric_control.DELTA = 0.04; others write *_delta<d>),
+     MIX_HALF=0|1 (one random half of the prompts, seed 0; pass rates from that half; writes *_half<h>)
 """
 
 import itertools
@@ -32,14 +34,17 @@ from infer.ifeval_rubric import DATASET, family
 from measures.rubric import EXTRA, MEASURES as _M, extra, pombal_ratio
 
 MEASURES = _M + EXTRA
-from real.rubric_control import DELTA
+from real.rubric_control import DELTA as _DELTA
 from real.rubric_real import units
 
 # SECOND_CLEAN=1: drop the second judge's own family from the comparison models (both judges), since K
 # always shares a family with some of them and favours it (N3, real/rubric_n3.py)
 CLEAN = os.environ.get("SECOND_CLEAN") == "1"
+DELTA = float(os.environ.get("MIX_DELTA", _DELTA))
+HALF = os.environ.get("MIX_HALF")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                   "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ("_clean" if CLEAN else "") + ".csv")
+                   "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ("_clean" if CLEAN else "")
+                   + ("" if DELTA == _DELTA else f"_delta{DELTA:g}") + ("" if HALF is None else f"_half{HALF}") + ".csv")
 PIS = (0.0, 0.5, 1.0)
 IOTA = 0.1
 MIN_UNITS = 50
@@ -82,6 +87,11 @@ def measures(o, k, iota=0.0):
 def main():
     df = units()
     df["key"] = df.key.astype(str)
+    if HALF is not None:
+        ks_all = sorted(df.key.unique())
+        perm = np.random.default_rng(0).permutation(len(ks_all))
+        keep = perm[: len(ks_all) // 2] if HALF == "0" else perm[len(ks_all) // 2:]
+        df = df[df.key.isin({ks_all[i] for i in keep})]
     pq = df.drop_duplicates(["generator", "item"]).groupby("generator").y.mean()
     keys_of = df.groupby("generator").key.agg(lambda s: set(s))
     second = DATASET == "ifeval"

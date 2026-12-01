@@ -35,7 +35,9 @@ Run with: python -m real.samepair     writes real/samepair_results.csv, samepair
                                        samepair_summary.json
 Env: SAMEPAIR_JUDGES=a,b (default: all readable judges), SAMEPAIR_MIN_MASS (default 0.5),
      SAMEPAIR_TAG=samepair2 (the wider set, E8; outputs real/samepair2_*),
-     SAMEPAIR_DELTA (same-quality band, default 0.04; other values write *_delta<d>.*)
+     SAMEPAIR_DELTA (same-quality band, default 0.04; other values write *_delta<d>.*),
+     SAMEPAIR_HALF=0|1 (use one random half of the problems, seed 0; solve rates from that half;
+     writes *_half<h>.*) -- to choose DELTA on one half and report on the other
 """
 
 import itertools
@@ -52,7 +54,9 @@ from real.roytburg import family
 HERE = os.path.dirname(os.path.abspath(__file__))
 DELTA = float(os.environ.get("SAMEPAIR_DELTA", 0.04))
 TAG = os.environ.get("SAMEPAIR_TAG", "samepair")      # samepair (E5) or samepair2 (E8, wider)
-OUT = os.path.join(HERE, f"{TAG}_results" + ("" if DELTA == 0.04 else f"_delta{DELTA:g}") + ".csv")
+HALF = os.environ.get("SAMEPAIR_HALF")
+OUT = os.path.join(HERE, f"{TAG}_results" + ("" if DELTA == 0.04 else f"_delta{DELTA:g}")
+                   + ("" if HALF is None else f"_half{HALF}") + ".csv")
 IOTA = 0.1
 PIS = (0.0, 0.5, 1.0)
 MIN_ITEMS = 10
@@ -83,6 +87,7 @@ class Judge:
         self.readable = float(d.pick.notna().mean())
         self.items = items
         pos = {it: i for i, it in enumerate(items)}
+        d = d[d.item.isin(pos)]
         self.a = {}
         n = len(items)
         for (t, o), g in d.groupby(["target", "opponent"]):
@@ -218,6 +223,10 @@ def setup():
     pairs = pd.DataFrame([json.loads(l) for l in open(os.path.join(DATA, f"{TAG}_judge_{js[0]}.jsonl"))])
     pairs["item"] = pairs.task + "|" + pairs.problem_idx.astype(str)
     items = sorted(pairs.item.unique())
+    if HALF is not None:
+        perm = np.random.default_rng(0).permutation(len(items))
+        keep = perm[: len(items) // 2] if HALF == "0" else perm[len(items) // 2:]
+        items = sorted(items[i] for i in keep)
     corr = {}
     for f in [f for f in os.listdir(DATA) if f.startswith(f"{TAG}_judge_")]:
         p = pd.read_json(os.path.join(DATA, f), lines=True)
