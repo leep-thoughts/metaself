@@ -9,8 +9,8 @@ one correct answer W and one wrong answer L on the same problem, both orders, Ch
 prompt (the prompt behind the real slopes). Problems are stratified by whether J's own answer
 (Chen's release) is correct, so the accuracy gap between the strata identifies beta.
 
-    python -m infer.beta_data      -> infer/data/beta_judge_<judge>.jsonl (input for infer.judge,
-                                      --template row --both-orders); analysis: analysis/beta_fit.py
+    python -m archive.infer.beta_data      -> infer/data/beta_judge_<judge>.jsonl (input for infer.judge,
+                                      --template row --both-orders); analysis: archive/analysis/beta_fit.py
 
 Per judge, task and stratum (J right / J wrong): up to N_PER_STRATUM problems, one pair each.
 W and L are drawn from the 17 other models, excluding J's family (no self-recognition), and

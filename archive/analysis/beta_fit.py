@@ -1,6 +1,6 @@
 """
-Fit beta (archive/synth/difficulty.py) from third-party judgments: infer/beta_data.py pairs, judged on
-GPU by infer/beta_judges_submit.sh (Chen's direct prompt, both orders).
+Fit beta (archive/synth/difficulty.py) from third-party judgments: archive/infer/beta_data.py pairs, judged on
+GPU by archive/infer/beta_judges_submit.sh (Chen's direct prompt, both orders).
 
 Per pair, l = mean over the two orders of log P(correct answer) / P(wrong answer), tie mass
 dropped. Averaging the orders cancels position bias, and there is no self-lean (neither answer
@@ -14,7 +14,7 @@ separate "J solved it" from "it is easy"; bootstrap CIs over problems.
 
 Keeps pairs with verdict_mass >= MIN_MASS in both orders (the first token was A/T/B).
 
-Run with: python -m analysis.beta_fit      -> results/analysis/beta_fit_results.csv
+Run with: python -m archive.analysis.beta_fit      -> results/analysis/beta_fit_results.csv
 """
 
 from paths import RESULTS
@@ -31,7 +31,7 @@ from archive.synth.difficulty import _SHAPES, expected_measures, sigmoid, solve_
 MIN_MASS = 0.5
 N_BOOT = 500
 CLIP = 1e-4
-RESULTS = os.path.join(RESULTS, "beta_fit_results.csv")
+OUT = os.path.join(RESULTS, "beta_fit_results.csv")
 
 
 def solve_rates():
@@ -113,9 +113,9 @@ def main():
                      **{k + "_lo": bd[k].quantile(.025) for k in est},
                      **{k + "_hi": bd[k].quantile(.975) for k in est}})
     if not rows:
-        raise SystemExit("no infer/data/beta_verdicts_*.jsonl yet: run bash infer/beta_judges_submit.sh")
+        raise SystemExit("no infer/data/beta_verdicts_*.jsonl yet: run bash archive/infer/beta_judges_submit.sh")
     res = pd.DataFrame(rows)
-    res.to_csv(RESULTS, index=False)
+    res.to_csv(OUT, index=False)
     print(res[["judge", "n", "n_j_wrong", "acc_j_right", "acc_j_wrong", "beta", "beta_lo", "beta_hi",
                "beta_ctrl_difficulty"]].round(3).to_string(index=False))
 

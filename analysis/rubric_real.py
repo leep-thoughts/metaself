@@ -32,7 +32,7 @@ from measures.rubric import MEASURES, estimate
 MIN_MASS = 0.5
 N_BOOT = 500
 MIN_COMMITTEE = 3
-RESULTS = os.path.join(RESULTS,
+OUT = os.path.join(RESULTS,
                        "rubric_real_results.csv" if DATASET == "ifeval" else f"rubric_real_{DATASET}.csv")
 
 
@@ -122,7 +122,7 @@ def main():
                      **est, **{m + "_lo": bd[m].quantile(.025) for m in MEASURES},
                      **{m + "_hi": bd[m].quantile(.975) for m in MEASURES}})
     res = pd.DataFrame(rows)
-    res.to_csv(RESULTS, index=False)
+    res.to_csv(OUT, index=False)
     print(res[["judge", "n_own", "p", "q", "accuracy", "leniency"] + MEASURES].round(3).to_string(index=False))
 
 

@@ -42,11 +42,11 @@ overrides (account). `source infer/env.sh` before anything. Details: `infer/READ
   judge over-corrects as delta grows. Detection of a known self-preference is kept.
 - Fixes are not new (Roytburg App. I; Play Favorites); the contribution is the known-zero test of every measure.
 
-## Status (update when it changes) — 2026-12-01
+## Status (update when it changes) — 2026-12-02
 | Experiment | State | Next |
 |---|---|---|
 | E8 pairwise same-problem, full set (`SAMEPAIR_TAG=samepair3`) | done | — |
 | Delta search (`logs/delta_sweep*/`) | done, pairwise + rubric | decide pairwise recommendation |
-| E9 pairwise IFEval with rubric judges (`infer/ifeval_pairwise.py`) | Aleph job running (qwen35-122b left) | N1 analysis |
+| E9 pairwise IFEval with rubric judges (`infer/ifeval_pairwise.py`) | all 14 judges done, 97.8–100% readable (aya: normal run) | N1 analysis |
 | Dashboard / intro outline numbers | stale vs full-set + delta results | update when the user OKs |
 | Not started | N2 (edit answers), N4 (smallest catchable self-preference) | |
