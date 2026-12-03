@@ -78,7 +78,7 @@ def main():
                 continue
             C = [c for c in pool if c not in (X, Y)]
             mid = (q[X] + q[Y]) / 2
-            sets = {"usual": (C, C),
+            sets = {"as published": (C, C),
                     "same quality": ([c for c in C if abs(q[c] - q[X]) <= DELTA], [c for c in C if abs(q[c] - q[Y]) <= DELTA]),
                     "same quality, fixed set (midpoint)": ([c for c in C if abs(q[c] - mid) <= DELTA],) * 2}
             for O in sorted({o for _, o in jd.a}):

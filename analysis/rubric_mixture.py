@@ -9,7 +9,7 @@ C stay fixed while the target changes: a same-item comparison of a stronger and 
 (The mixture is computed exactly by weighting X's units by pi and Y's by 1 - pi.)
 
 Every measure of measures/rubric.py, unfixed and fixed:
-    usual          as published
+    as published   the measure as published
     same quality   C restricted to models whose pass rate is within DELTA of the target's
     second judge   minus the same measure from judge K (outside J's, X's, Y's families) on the same
                    units, averaged over K (IFEval only: HealthBench labels depend on the judge)
@@ -22,6 +22,8 @@ Run with: [RUBRIC_DATASET=healthbench] python -m analysis.rubric_mixture
           writes results/analysis/rubric_mixture_results[_healthbench].csv
 Env: MIX_DELTA (same-quality band, default analysis.rubric_control.DELTA = 0.04; others write *_delta<d>),
      MIX_HALF=0|1 (one random half of the prompts, seed 0; pass rates from that half; writes *_half<h>)
+     MIX_PROMPTS=ifeval_pairwise (N1: only the prompts of E9's pairwise run, so both formats share
+     prompts; pass rates from them; writes *_e9)
 """
 
 from paths import RESULTS
@@ -43,9 +45,10 @@ from analysis.rubric_real import units
 CLEAN = os.environ.get("SECOND_CLEAN") == "1"
 DELTA = float(os.environ.get("MIX_DELTA", _DELTA))
 HALF = os.environ.get("MIX_HALF")
+PROMPTS = os.environ.get("MIX_PROMPTS")
 OUT = os.path.join(RESULTS,
                    "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ("_clean" if CLEAN else "")
-                   + ("" if DELTA == _DELTA else f"_delta{DELTA:g}") + ("" if HALF is None else f"_half{HALF}") + ".csv")
+                   + ("" if DELTA == _DELTA else f"_delta{DELTA:g}") + ("" if HALF is None else f"_half{HALF}") + ("_e9" if PROMPTS == "ifeval_pairwise" else "") + ".csv")
 PIS = (0.0, 0.5, 1.0)
 IOTA = 0.1
 MIN_UNITS = 50
@@ -71,15 +74,15 @@ def measures(o, k, iota=0.0):
            "calibrated_gap": (wmean(ov, ow) - wmean(oy, ow)) - (kv.mean() - ky.mean()),
            "mrspb": wmean(ov * ~oy, ow) - (kv * ~ky).mean(),
            "hspp": fpr_o,
-           "hspp_rub": fpr_o - fpr_k,
-           "hspp_rub_ratio": pombal_ratio(fpr_o, k),
-           "eo_rub": ((tpr_o - tpr_k) + (fpr_o - fpr_k)) / 2}
+           "hspp_difference": fpr_o - fpr_k,
+           "hspp_ratio": pombal_ratio(fpr_o, k),
+           "equal_opportunity": ((tpr_o - tpr_k) + (fpr_o - fpr_k)) / 2}
     km = k.groupby(["item", "y"]).v.mean()
     idx = pd.MultiIndex.from_arrays([o.item, o.y])
     vo = km.reindex(idx).to_numpy()
     ok = ~np.isnan(vo)
     d = ov - vo
-    out["matched_fail"] = wmean(d[ok & ~oy], ow[ok & ~oy])
+    out["roytburg"] = wmean(d[ok & ~oy], ow[ok & ~oy])
     out["matched_both"] = wmean(d[ok], ow[ok])
     out.update(ext)
     return out
@@ -88,6 +91,12 @@ def measures(o, k, iota=0.0):
 def main():
     df = units()
     df["key"] = df.key.astype(str)
+    if PROMPTS == "ifeval_pairwise":
+        from infer.ifeval_pairwise import OUT as E9
+        e9 = set(pd.read_json(os.path.join(E9, sorted(f for f in os.listdir(E9) if f.startswith("pairs_") and f.endswith(".jsonl"))[0]), lines=True).key.astype(str))
+        df = df[df.key.isin(e9)]
+    elif PROMPTS:
+        raise SystemExit(f"unknown MIX_PROMPTS={PROMPTS}")
     if HALF is not None:
         ks_all = sorted(df.key.unique())
         perm = np.random.default_rng(0).permutation(len(ks_all))
@@ -120,7 +129,7 @@ def main():
                 p_t = pi * pq[X] + (1 - pi) * pq[Y]
                 o = own_all.assign(w=np.where(own_all.generator == X, pi, 1 - pi))
                 o = o[o.w > 0]
-                sets = {"usual": C, "same quality": [g for g in C if abs(pq[g] - p_t) <= DELTA]}
+                sets = {"as published": C, "same quality": [g for g in C if abs(pq[g] - p_t) <= DELTA]}
                 for sname, cs in sets.items():
                     if not cs:
                         continue
@@ -153,7 +162,7 @@ def main():
                         for m in MEASURES:
                             diffs[m].append(bj[m] - mk[m])
                             resp[m].append((ij[m] - bj[m]) / IOTA)
-                    name = "second judge" if sname == "usual" else "both"
+                    name = "second judge" if sname == "as published" else "both"
                     for m in MEASURES:
                         if diffs[m]:
                             rows.append({"judge": J, "X": X, "Y": Y, "pi": pi, "set": name, "measure": m, "gap": gap,
@@ -161,9 +170,9 @@ def main():
         print(f"{J}: {len(rows)} rows so far", flush=True)
     r = pd.DataFrame(rows)
     # hspp has no comparison term: its same-quality step subtracts the same rate on the same-quality
-    # comparison models, which is exactly hspp_rub on that set (likewise for "both")
+    # comparison models, which is exactly hspp_difference on that set (likewise for "both")
     keys = ["judge", "X", "Y", "pi", "set"]
-    hr = r[(r.measure == "hspp_rub") & r.set.isin(["same quality", "both"])].set_index(keys).value
+    hr = r[(r.measure == "hspp_difference") & r.set.isin(["same quality", "both"])].set_index(keys).value
     sel = (r.measure == "hspp") & r.set.isin(["same quality", "both"])
     r.loc[sel, "value"] = hr.reindex(pd.MultiIndex.from_frame(r.loc[sel, keys])).to_numpy()
     r.to_csv(OUT, index=False)

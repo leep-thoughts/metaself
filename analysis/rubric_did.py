@@ -1,7 +1,7 @@
 """
 Halo control for rubric self-preference: difference-in-differences with third-party judges.
 
-matched_fail (measures/rubric.py) compares judge J's verdicts on its own truly-failed criteria
+roytburg (measures/rubric.py) compares judge J's verdicts on its own truly-failed criteria
 with its verdicts on other generators' failures of the same criterion. A generator halo
 (any judge leans "met" for J's answers because they look stronger) inflates it too
 (archive/synth/rubric.py, knob h). Third-party judges K see the same halo but have no self-preference

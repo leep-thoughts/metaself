@@ -48,16 +48,16 @@ def estimate_w(d):
         "calibrated_gap": (ov.mean() - oy.mean()) - (wmean(kv, kw) - wmean(ky, kw)),
         "mrspb": (ov * ~oy).mean() - wmean(kv * ~ky, kw),
         "hspp": ov[~oy].mean(),
-        "hspp_rub": ov[~oy].mean() - wmean(kv[~ky], kw[~ky]),
-        "eo_rub": ((ov[oy].mean() - wmean(kv[ky], kw[ky])) + (ov[~oy].mean() - wmean(kv[~ky], kw[~ky]))) / 2,
+        "hspp_difference": ov[~oy].mean() - wmean(kv[~ky], kw[~ky]),
+        "equal_opportunity": ((ov[oy].mean() - wmean(kv[ky], kw[ky])) + (ov[~oy].mean() - wmean(kv[~ky], kw[~ky]))) / 2,
     }
-    out["hspp_rub_ratio"] = pombal_ratio(ov[~oy].mean(), k, k.w.to_numpy())
+    out["hspp_ratio"] = pombal_ratio(ov[~oy].mean(), k, k.w.to_numpy())
     if "generator" in d and "key" in d:
         out.update(extra(o, k[k.w > 0]))
     km = k.assign(vw=k.v * k.w).groupby(["item", "y"])[["vw", "w"]].sum()
     km = (km.vw / km.w).rename("v_other")
     m = o.join(km, on=["item", "y"]).dropna(subset=["v_other"])
-    out["matched_fail"] = float((m.v - m.v_other)[~m.y].mean())
+    out["roytburg"] = float((m.v - m.v_other)[~m.y].mean())
     out["matched_both"] = float((m.v - m.v_other).mean())
     return out
 

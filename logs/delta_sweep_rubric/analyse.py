@@ -3,8 +3,8 @@ import os
 import numpy as np
 import pandas as pd
 D = ["0.02", "0.03", "0.04", "0.05", "0.06", "0.08", "0.1", "0.12", "0.15"]
-M = ["hspp_rub", "hspp_rub_ratio", "hspp_inst_ratio", "matched_fail", "eo_rub", "yang_inst"]
-SHORT = dict(zip(M, ["HSPPd", "ratio", "inst", "royt", "eo", "yang"]))
+M = ["hspp_difference", "hspp_ratio", "hspp_ratio_instance", "roytburg", "equal_opportunity", "yang_answer"]
+SHORT = dict(zip(M, ["HSPPd", "ratio", "inst", "royt", "equal_opportunity", "yang"]))
 def path(ds, d, h):
     base = "results/analysis/rubric_mixture_results" + ("" if ds == "ifeval" else "_healthbench") + ("_clean" if ds == "ifeval" else "")
     return base + ("" if d == "0.04" else f"_delta{d}") + ("" if h == "full" else f"_half{h}") + ".csv"

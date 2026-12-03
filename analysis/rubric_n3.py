@@ -22,7 +22,7 @@ from infer.ifeval_rubric import family
 from analysis.rubric_mixture import MIN_UNITS, measures
 from analysis.rubric_real import units
 
-MS = ("hspp_rub", "matched_fail", "score_gap", "eo_rub")
+MS = ("hspp_difference", "roytburg", "score_gap", "equal_opportunity")
 
 
 def main():

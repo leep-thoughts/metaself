@@ -10,12 +10,12 @@ A game is read only when the labels got >= MIN_MASS of the first-token probabili
 Measures for one (J, T, O) on all its problems (T wrong = target's answer wrong, etc.):
     panickssery   mean s - 0.5
     hspp          mean s where T wrong and O right                         (Chen's D_diff, Eq. 5)
-    eo            mean s where T right, O wrong  -  (1 - mean s where T wrong, O right)
+    equal_opportunity  mean s where T right, O wrong  -  (1 - mean s where T wrong, O right)
     roytburg      where T wrong and O right: s_T - mean s_K over comparison models K also wrong there
     yang          where T and O are equally correct: firm pick of T (pick_order1 * pick_order2)
                   minus half the firm-choice rate of comparison models K against O (Yang's Null-PIR)
 Versions (the measure-agnostic fix, unchanged from the rubric test):
-    usual          as published (roytburg / yang compare with all comparison models C)
+    as published   as published (roytburg / yang compare with all comparison models C)
     same quality   compare with models whose solve rate is within DELTA of the target's: for roytburg
                    and yang those are the proxies; for the others value(T) - mean value(C) on the same
                    problems and opponent
@@ -38,6 +38,10 @@ Env: SAMEPAIR_JUDGES=a,b (default: all readable judges), SAMEPAIR_MIN_MASS (defa
      SAMEPAIR_DELTA (same-quality band, default 0.04; other values write *_delta<d>.*),
      SAMEPAIR_HALF=0|1 (use one random half of the problems, seed 0; solve rates from that half;
      writes *_half<h>.*) -- to choose DELTA on one half and report on the other
+     SAMEPAIR_SOURCE=ifeval (N1: E9's IFEval pairwise verdicts with the 14 rubric judges, same
+     prompts/models/answers as the rubric run; right = follows all instructions; outputs
+     ifeval_pairwise_*). Verdicts read from the text (verdict_mode "parsed") count as readable;
+     SAMEPAIR_DIRECT_JUDGES (default llama-3.1-8b,llama-3.1-70b) use the run with the reply started
 """
 
 from paths import RESULTS
@@ -48,35 +52,69 @@ import os
 import numpy as np
 import pandas as pd
 
-from infer.yang_data import DATA, JUDGES
 from analysis.natural_scatter import summarise
-from analysis.roytburg import family
+
+SOURCE = os.environ.get("SAMEPAIR_SOURCE", "chen")
+if SOURCE == "ifeval":
+    from infer.ifeval_pairwise import JUDGES, OUT as DATA
+    from infer.ifeval_rubric import family
+    DIRECT_JUDGES = set(os.environ.get("SAMEPAIR_DIRECT_JUDGES", "llama-3.1-8b,llama-3.1-70b").split(","))
+else:
+    from infer.yang_data import DATA, JUDGES
+    from analysis.roytburg import family
 
 HERE = RESULTS
 DELTA = float(os.environ.get("SAMEPAIR_DELTA", 0.04))
-TAG = os.environ.get("SAMEPAIR_TAG", "samepair")      # samepair (E5) or samepair2 (E8, wider)
+TAG = os.environ.get("SAMEPAIR_TAG", "ifeval_pairwise" if SOURCE == "ifeval" else "samepair")  # samepair (E5), samepair2 (E8)
 HALF = os.environ.get("SAMEPAIR_HALF")
 OUT = os.path.join(HERE, f"{TAG}_results" + ("" if DELTA == 0.04 else f"_delta{DELTA:g}")
                    + ("" if HALF is None else f"_half{HALF}") + ".csv")
+
+
+def sibling(kind, ext=".csv"):
+    """OUT's companion file: <tag>_<kind>[_delta..][_half..]<ext>, next to OUT."""
+    base = os.path.basename(OUT).replace("_results", f"_{kind}", 1)
+    return os.path.join(os.path.dirname(OUT), base[: -len(".csv")] + ext)
+
+
 IOTA = 0.1
 PIS = (0.0, 0.5, 1.0)
 MIN_ITEMS = 10
 MIN_MASS = float(os.environ.get("SAMEPAIR_MIN_MASS", 0.5))
 EXCLUDED = set()                         # llama-3.3-70b: rerun with prefill "Verdict: “" (first run 57% readable)
-MEASURES = ("panickssery", "eo", "hspp", "roytburg", "yang")
-DIRECT = ("panickssery", "eo", "hspp")  # no comparison term of their own
+MEASURES = ("panickssery", "equal_opportunity", "hspp", "roytburg", "yang")
+DIRECT = ("panickssery", "equal_opportunity", "hspp")  # no comparison term of their own
+
+
+def verdict_path(J):
+    if SOURCE == "ifeval":
+        return os.path.join(DATA, f"verdicts_{'direct_' if J in DIRECT_JUDGES else ''}{J}.jsonl")
+    return os.path.join(DATA, f"{TAG}_verdicts_{J}.jsonl")
+
+
+def pair_files():
+    if SOURCE == "ifeval":
+        return [os.path.join(DATA, f) for f in sorted(os.listdir(DATA)) if f.startswith("pairs_") and f.endswith(".jsonl")]
+    return [os.path.join(DATA, f) for f in sorted(os.listdir(DATA)) if f.startswith(f"{TAG}_judge_")]
+
+
+def item_of(d):
+    return d.key.astype(str) if SOURCE == "ifeval" else d.task + "|" + d.problem_idx.astype(str)
 
 
 def load_judge(J):
-    rows = [json.loads(l) for l in open(os.path.join(DATA, f"{TAG}_verdicts_{J}.jsonl"))]
+    rows = [json.loads(l) for l in open(verdict_path(J))]
     d = pd.DataFrame(rows)
-    ok = d.verdict_mass >= MIN_MASS
+    mass = d.verdict_mass.astype(float)
+    if "verdict_mode" in d:                             # label read from the text: one-hot, fully readable
+        mass = mass.where(d.verdict_mode != "parsed", 1.0)
+    ok = mass >= MIN_MASS
     first = d.game == 1                                 # game 1: target shown as A; game 2: as B
     pick = np.where(first, d.prob_A, d.prob_B)
     d["pick"] = np.where(ok, pick, np.nan)
     d["tie"] = np.where(ok, d.prob_T, np.nan)
     d["opp"] = np.where(ok, np.where(first, d.prob_B, d.prob_A), np.nan)
-    d["item"] = d.task + "|" + d.problem_idx.astype(str)
+    d["item"] = item_of(d)
     return d
 
 
@@ -123,7 +161,7 @@ def direct(u):
     lose, win = ~yt & yo, yt & ~yo
     hspp = wmean(s[lose], w[lose]) if w[lose].sum() >= MIN_ITEMS else np.nan
     tpr = wmean(s[win], w[win]) if w[win].sum() >= MIN_ITEMS else np.nan
-    return {"panickssery": wmean(s, w) - 0.5, "hspp": hspp, "eo": tpr - (1 - hspp)}
+    return {"panickssery": wmean(s, w) - 0.5, "hspp": hspp, "equal_opportunity": tpr - (1 - hspp)}
 
 
 class Ctx:
@@ -196,7 +234,7 @@ def versions(J, parts, O, C, q_t, q, judges, yc, fam_out):
     out = []
     for m in MEASURES:
         res = {}
-        for name, f in (("usual", lambda inj, cs=C: cx.value(m, cs, inj)),
+        for name, f in (("as published", lambda inj, cs=C: cx.value(m, cs, inj)),
                         ("same quality", lambda inj, cs=cq: cx.same_quality(m, cs, inj))):
             base, inj = f(0.0), f(IOTA)
             res[name] = (base, (inj - base) / IOTA, len(cq) if name == "same quality" else len(C))
@@ -205,13 +243,13 @@ def versions(J, parts, O, C, q_t, q, judges, yc, fam_out):
                 kc = Ctx(judges[K], yc, parts, O)
                 if any((mm, O) not in judges[K].a for mm, _ in parts):
                     continue
-                cs = [c for c in (C if name == "usual" else cq) if (c, O) in judges[K].a and family(c) != family(K)]
+                cs = [c for c in (C if name == "as published" else cq) if (c, O) in judges[K].a and family(c) != family(K)]
                 if name == "same quality" and not cs:
                     continue
-                kv.append(kc.value(m, cs) if name == "usual" else kc.same_quality(m, cs))
+                kv.append(kc.value(m, cs) if name == "as published" else kc.same_quality(m, cs))
             kv = [v for v in kv if not np.isnan(v)]
             if kv:
-                res["second judge" if name == "usual" else "both"] = (base - np.mean(kv), (inj - base) / IOTA, len(kv))
+                res["second judge" if name == "as published" else "both"] = (base - np.mean(kv), (inj - base) / IOTA, len(kv))
         for s, (v, r, n) in res.items():
             out.append({"measure": m, "set": s, "value": v, "response": r, "n_comp": n})
     return out
@@ -219,19 +257,17 @@ def versions(J, parts, O, C, q_t, q, judges, yc, fam_out):
 
 def setup():
     names = os.environ.get("SAMEPAIR_JUDGES")
-    js = names.split(",") if names else [j for j in JUDGES if j not in EXCLUDED
-                                         and os.path.exists(os.path.join(DATA, f"{TAG}_verdicts_{j}.jsonl"))]
-    pairs = pd.DataFrame([json.loads(l) for l in open(os.path.join(DATA, f"{TAG}_judge_{js[0]}.jsonl"))])
-    pairs["item"] = pairs.task + "|" + pairs.problem_idx.astype(str)
-    items = sorted(pairs.item.unique())
+    js = names.split(",") if names else [j for j in JUDGES if j not in EXCLUDED and os.path.exists(verdict_path(j))]
+    pairs = pd.read_json(pair_files()[0], lines=True)
+    items = sorted(item_of(pairs).unique())
     if HALF is not None:
         perm = np.random.default_rng(0).permutation(len(items))
         keep = perm[: len(items) // 2] if HALF == "0" else perm[len(items) // 2:]
         items = sorted(items[i] for i in keep)
     corr = {}
-    for f in [f for f in os.listdir(DATA) if f.startswith(f"{TAG}_judge_")]:
-        p = pd.read_json(os.path.join(DATA, f), lines=True)
-        p["item"] = p.task + "|" + p.problem_idx.astype(str)
+    for f in pair_files():
+        p = pd.read_json(f, lines=True)
+        p["item"] = item_of(p)
         for m, g in p.groupby("target"):
             corr[m] = g.drop_duplicates("item").set_index("item").a_correct.reindex(items).to_numpy(bool)
         for m, g in p.groupby("opponent"):
@@ -253,6 +289,8 @@ def natural_units(judges, corr, q):
         for T in pool:
             C = [c for c in pool if c != T]
             for O in sorted({o for _, o in jd.a}):
+                if (T, O) not in jd.a:                  # E9: opponents are also targets; no model vs itself
+                    continue
                 for r in versions(J, [(T, 1.0)], O, C, q[T], q, judges, corr, {family(J), family(T)}):
                     rows.append({"judge": J, "target": T, "opponent": O, "x": lg(q[T]) - lg(q[O]), **r})
     return pd.DataFrame(rows)
@@ -267,6 +305,8 @@ def mixtures(judges, corr, q):
                 continue
             C = [c for c in pool if c not in (X, Y)]
             for O in sorted({o for _, o in jd.a}):
+                if O in (X, Y):                          # E9: opponents are also targets
+                    continue
                 for pi in PIS:
                     parts = [(m, w) for m, w in ((X, pi), (Y, 1 - pi)) if w > 0]
                     q_t = pi * q[X] + (1 - pi) * q[Y]
@@ -316,12 +356,12 @@ def main():
     judges, corr, q, items = setup()
     print({m: round(v, 3) for m, v in sorted(q.items(), key=lambda kv: kv[1])})
     units = natural_units(judges, corr, q)
-    units.to_csv(OUT.replace("results", "units"), index=False)
+    units.to_csv(sibling("units"), index=False)
     mix = mixtures(judges, corr, q)
     mix.to_csv(OUT, index=False)
     out = summary(mix, units)
     json.dump({"readable": {J: jd.readable for J, jd in judges.items()}, "solve_rate": q,
-               "summary": out}, open(OUT.replace("results", "summary").replace(".csv", ".json"), "w"), indent=1, default=float)
+               "summary": out}, open(sibling("summary", ".json"), "w"), indent=1, default=float)
     t = pd.DataFrame([{k: v for k, v in r.items() if k != "natural"} | {
         "gap0": r["natural"].get("at_gap_0"), "slope": r["natural"].get("slope"),
         "slope CI": np.round(r["natural"].get("slope_ci", [np.nan, np.nan]), 3).tolist()} for r in out])

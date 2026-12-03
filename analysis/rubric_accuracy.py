@@ -116,7 +116,7 @@ def main():
                     continue
                 elig = [g for g in rate.index if family(g) not in (family(J), family(G))]
                 fixa = [g for g in elig if abs(rate[g] - rate[G]) <= DELTA]
-                for name, ok in (("usual", elig), ("Fix A", fixa)):
+                for name, ok in (("as published", elig), ("Fix A", fixa)):
                     if not ok:
                         continue
                     d = db[(db.generator == G) | db.generator.isin(ok)].copy()
@@ -132,7 +132,7 @@ def main():
                     d["v"] = base_v
                     m1.update(extra(d[d.own], d[~d.own], PI))     # yes/no verdicts: each "not met" flipped with prob. PI
                     if (k.v[~k.y]).mean() < MIN_FPR_RATIO:      # ratio's denominator near 0 within a third
-                        m0["hspp_rub_ratio"] = m1["hspp_rub_ratio"] = np.nan
+                        m0["hspp_ratio"] = m1["hspp_ratio"] = np.nan
                         m0[INSTANCE] = m1[INSTANCE] = np.nan
                     row = {"judge": J, "target": G, "set": name, "bin": b,
                            "eval_acc": balanced_acc(k.v.to_numpy(), k.y.to_numpy()),
@@ -151,10 +151,10 @@ def main():
                         ok_fn = lambda K, filt=filt: [g for g in rate.index if family(g) not in (family(J), family(K), family(G))
                                                       and (filt is None or abs(rate[g] - rate[G]) <= filt)]
                         val = did(vb, gens, gfam, J, G, ok_fn)
-                        base = [r for r in rows if r["judge"] == J and r["target"] == G and r["bin"] == b and r["set"] == "usual"]
+                        base = [r for r in rows if r["judge"] == J and r["target"] == G and r["bin"] == b and r["set"] == "as published"]
                         if base and np.isfinite(val):
                             rows.append({"judge": J, "target": G, "set": name, "bin": b, "eval_acc": base[0]["eval_acc"],
-                                         "gen_gap": base[0]["gen_gap"], "matched_fail": val})
+                                         "gen_gap": base[0]["gen_gap"], "roytburg": val})
     r = pd.DataFrame(rows)
     r.to_csv(OUT, index=False)
     summary(r)

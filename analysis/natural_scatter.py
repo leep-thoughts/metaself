@@ -114,18 +114,18 @@ def main():
         pl = pd.read_csv(os.path.join(HERE, f"rubric_placebo_results{suf}.csv"))
         pl = pl[~pl.self].rename(columns={"generator": "target", "gap": "x"})
         res = {}
-        for m in ("score_gap", "calibrated_gap", "mrspb", "hspp", "hspp_rub", "hspp_rub_ratio", "hspp_inst_ratio", "yang_inst", "yang_crit", "eo_rub", "matched_fail", "matched_both"):
+        for m in ("score_gap", "calibrated_gap", "mrspb", "hspp", "hspp_difference", "hspp_ratio", "hspp_ratio_instance", "yang_answer", "yang_criterion", "equal_opportunity", "roytburg", "matched_both"):
             res[m] = summarise(pl.assign(y=pl[m]))
-            if ds == "ifeval" and m in ("hspp_rub", "matched_fail"):
+            if ds == "ifeval" and m in ("hspp_difference", "roytburg"):
                 points[f"rubric_{m}"] = pl[["judge", "x", m]].round(4).values.tolist()
         rc = pd.read_csv(os.path.join(HERE, f"rubric_control_results{suf}.csv"))
         rc = rc[(~rc.self) & (rc.set == "subsample")].rename(columns={"generator": "target", "gap_all": "x"})
-        res["hspp_rub | same quality"] = summarise(rc.assign(y=rc.hspp_rub))
+        res["hspp_difference | same quality"] = summarise(rc.assign(y=rc.hspp_difference))
         if ds == "ifeval":
             dd = pd.read_csv(os.path.join(HERE, "rubric_did_hspp_results.csv"))
             dd = dd[~dd.self].rename(columns={"generator": "target", "gap": "x"})
             for s, name in (("all", "second judge"), ("same quality", "both")):
-                res[f"hspp_rub | {name}"] = summarise(dd[dd.set == s].assign(y=dd.hspp_rubric_did))
+                res[f"hspp_difference | {name}"] = summarise(dd[dd.set == s].assign(y=dd.hspp_rubric_did))
         out["rubric"][ds] = res
     json.dump(out, open(OUT, "w"), indent=1, default=float)
     json.dump(points, open(OUT.replace(".json", "_points.json"), "w"))

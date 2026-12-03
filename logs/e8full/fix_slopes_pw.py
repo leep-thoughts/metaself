@@ -15,8 +15,8 @@ def slopes(r, keys, qcol, measures, sets):
         out[(m, s)] = (np.median(g.sl), *np.percentile(bs, [2.5, 97.5]))
     return out
 pw = pd.read_csv("results/analysis/samepair3_results.csv")
-P = slopes(pw, ["judge", "X", "Y", "opponent"], "target_solve", ["eo", "hspp", "roytburg", "yang"],
-           ["usual", "same quality", "second judge", "both"])
+P = slopes(pw, ["judge", "X", "Y", "opponent"], "target_solve", ["equal_opportunity", "hspp", "roytburg", "yang"],
+           ["as published", "same quality", "second judge", "both"])
 F = json.load(open("results/analysis/fix_slopes.json"))
 old = F.get("pw", {})
 F["pw"] = {f"{m}|{s}": v for (m, s), v in P.items()}

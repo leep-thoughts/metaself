@@ -247,7 +247,7 @@ def _unit_stats(df, keys):
     u = d.groupby(keys).agg(n=("q", "size"), p=("a_correct", "mean"), acc=("acc", "mean"),
                             tpr=("aq", "mean"), fpr=("bq", "mean"), na=("aq", "count"), nb=("bq", "count"),
                             pan=("q", "mean")).reset_index()
-    u["eo"] = u.tpr + u.fpr - 1
+    u["equal_opportunity"] = u.tpr + u.fpr - 1
     u["hspp"] = u.fpr
     u["panickssery"] = u.pan - 0.5
     u["w_eo"] = 1 / (1 / u.na.clip(lower=1) + 1 / u.nb.clip(lower=1)) * ((u.na > 0) & (u.nb > 0))
@@ -271,10 +271,10 @@ def what_moves_p(df) -> dict:
         out[name] = {"units": int(len(u)), "p_sd_within": round(float(np.sqrt(np.average(resid ** 2, weights=u.n))), 3),
                      "tpr": _wls(u, "tpr", ["p", "acc"], fe, "na"),
                      "fpr_hspp": _wls(u, "fpr", ["p", "acc"], fe, "nb"),
-                     "equal_opportunity": _wls(u, "eo", ["p", "acc"], fe, "w_eo"),
+                     "equal_opportunity": _wls(u, "equal_opportunity", ["p", "acc"], fe, "w_eo"),
                      "panickssery": _wls(u, "panickssery", ["p", "acc"], fe, "n")}
     opp = _unit_stats(df, ["opponent"]).sort_values("p")
-    out["by_opponent"] = opp[["opponent", "p", "tpr", "fpr", "eo"]].round(3).to_dict(orient="records")
+    out["by_opponent"] = opp[["opponent", "p", "tpr", "fpr", "equal_opportunity"]].round(3).to_dict(orient="records")
     return out
 
 

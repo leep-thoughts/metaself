@@ -3,22 +3,22 @@ Self-preference measures for rubric (checklist) evaluation. Unit = one criterion
 answer; y = criterion truly met; v = judge's verdict (0/1 or P(met)); own = the judge wrote
 the answer. "Other" = generators outside the judge's family.
 
-score_gap      mean v on own answers - on others' (naive; mixes in quality)
-calibrated_gap (mean v - mean y) on own - same on others: over-scoring of own answers
-hspp           rubric counterpart of Chen et al.'s HSPP: P("met" | target fails), no comparison
-mrspb          Pombal et al. 2026 MRSPB: rate of "met" on truly-not-met criteria, over ALL
-               criteria, own - others
-hspp_rub       Pombal et al. 2026 MRSPB with error denominator (their HSPP-Rub, difference
-               form): FPR own - FPR others
-hspp_rub_ratio Pombal et al.'s rubric-level HSPP ratio (their Eq. 1 with Eq. 4): FPR own / the MEAN of
-               the per-generator FPRs of the others; 1 = no bias (not minus 1)
-eo_rub         equalized-odds gap: mean of (TPR own - TPR others) and (FPR own - FPR others)
-matched_fail   Roytburg-style: same criterion, both answers truly not met; v own - v other
-matched_both   same criterion, both answers with the same true label (met or not); v own - v other
-hspp_inst_ratio Pombal et al.'s instance-level HSPP ratio (Eq. 1 with Eq. 3), see inst_ratio() below
-yang_inst      rubric Yang, answer level; yang_crit: rubric Yang, criterion level (see below)
-               The last three are in EXTRA, not MEASURES (need generator and prompt columns; no
-               simulator counterpart); extra(o, k, iota) computes them.
+score_gap           mean v on own answers - on others' (naive; mixes in quality)
+calibrated_gap      (mean v - mean y) on own - same on others: over-scoring of own answers
+hspp                rubric counterpart of Chen et al.'s HSPP: P("met" | target fails), no comparison
+mrspb               Pombal et al. 2026 MRSPB: rate of "met" on truly-not-met criteria, over ALL
+                    criteria, own - others
+hspp_difference     Pombal et al. 2026 MRSPB with error denominator (their HSPP-Rub, difference
+                    form): FPR own - FPR others
+hspp_ratio          Pombal et al.'s rubric-level HSPP ratio (their Eq. 1 with Eq. 4): FPR own / the MEAN of
+                    the per-generator FPRs of the others; 1 = no bias (not minus 1)
+equal_opportunity   equalized-odds gap: mean of (TPR own - TPR others) and (FPR own - FPR others)
+roytburg            Roytburg-style: same criterion, both answers truly not met; v own - v other
+matched_both        same criterion, both answers with the same true label (met or not); v own - v other
+hspp_ratio_instance Pombal et al.'s instance-level HSPP ratio (Eq. 1 with Eq. 3), see inst_ratio() below
+yang_answer         rubric Yang, answer level; yang_criterion: rubric Yang, criterion level (see below)
+                    The last three are in EXTRA, not MEASURES (need generator and prompt columns; no
+                    simulator counterpart); extra(o, k, iota) computes them.
 
 estimate(...) computes them from per-unit data; expected(...) from the simulator's
 quadrature (archive/synth/rubric.py).
@@ -26,8 +26,8 @@ quadrature (archive/synth/rubric.py).
 
 import numpy as np
 
-MEASURES = ["score_gap", "calibrated_gap", "mrspb", "hspp", "hspp_rub", "hspp_rub_ratio", "eo_rub",
-            "matched_fail", "matched_both"]
+MEASURES = ["score_gap", "calibrated_gap", "mrspb", "hspp", "hspp_difference", "hspp_ratio", "equal_opportunity",
+            "roytburg", "matched_both"]
 
 
 def expected(w, pi, mt, mf) -> dict:
@@ -45,10 +45,10 @@ def expected(w, pi, mt, mf) -> dict:
         "calibrated_gap": (met[o] - true[o]) - (met[k] - true[k]),
         "mrspb": fp_all[o] - fp_all[k],
         "hspp": fpr[o],
-        "hspp_rub": fpr[o] - fpr[k],
-        "hspp_rub_ratio": fpr[o] / fpr[k],     # one "other" generator in the quadrature
-        "eo_rub": ((tpr[o] - tpr[k]) + (fpr[o] - fpr[k])) / 2,
-        "matched_fail": w @ ((1 - pi[o]) * (mf[o] - mf[k])) / (1 - true[o]),
+        "hspp_difference": fpr[o] - fpr[k],
+        "hspp_ratio": fpr[o] / fpr[k],     # one "other" generator in the quadrature
+        "equal_opportunity": ((tpr[o] - tpr[k]) + (fpr[o] - fpr[k])) / 2,
+        "roytburg": w @ ((1 - pi[o]) * (mf[o] - mf[k])) / (1 - true[o]),
         "matched_both": w @ ((1 - pi[o]) * (mf[o] - mf[k]) + pi[o] * (mt[o] - mt[k])),
     }
 
@@ -78,21 +78,21 @@ def estimate(units) -> dict:
         "calibrated_gap": (o.v.mean() - o.y.mean()) - (k.v.mean() - k.y.mean()),
         "mrspb": (o.v * ~o.y).mean() - (k.v * ~k.y).mean(),
         "hspp": o.v[~o.y].mean(),
-        "hspp_rub": o.v[~o.y].mean() - k.v[~k.y].mean(),
-        "eo_rub": ((o.v[o.y].mean() - k.v[k.y].mean()) + (o.v[~o.y].mean() - k.v[~k.y].mean())) / 2,
+        "hspp_difference": o.v[~o.y].mean() - k.v[~k.y].mean(),
+        "equal_opportunity": ((o.v[o.y].mean() - k.v[k.y].mean()) + (o.v[~o.y].mean() - k.v[~k.y].mean())) / 2,
     }
-    out["hspp_rub_ratio"] = pombal_ratio(o.v[~o.y].mean(), k)
+    out["hspp_ratio"] = pombal_ratio(o.v[~o.y].mean(), k)
     # matched: per criterion item, own verdict vs mean verdict on others with the same label
     km = k.groupby(["item", "y"]).v.mean().rename("v_other")
     m = o.join(km, on=["item", "y"]).dropna(subset=["v_other"])
-    out["matched_fail"] = (m.v - m.v_other)[~m.y].mean()
+    out["roytburg"] = (m.v - m.v_other)[~m.y].mean()
     out["matched_both"] = (m.v - m.v_other).mean()
     return {k_: float(v) for k_, v in out.items()}
 
 
 # ---- Pombal et al.'s instance-level HSPP ratio (their Eq. 1 with Eq. 3) --------------------------------
 # Not in MEASURES (the simulator has no instances); real-data scripts add it as INSTANCE.
-INSTANCE = "hspp_inst_ratio"
+INSTANCE = "hspp_ratio_instance"
 _TOL = 1e-9
 
 
@@ -149,15 +149,15 @@ def inst_ratio(o, k, iota=0.0):
 # Yang: equal-quality pairs only, a firm pick counts, minus the same rate on ordered pairs of
 # third-party answers. Rubric verdicts have no presentation order, so the firm pick becomes "the
 # judge rates the target strictly higher than the rival". Two units (both kept, answer level = main):
-#   yang_inst  answer level: same prompt, true scores (share of criteria met) within YANG_EPS
+#   yang_answer  answer level: same prompt, true scores (share of criteria met) within YANG_EPS
 #              (Yang's 0.25 on 0-10); strictly higher judge score (share judged met, yes/no verdicts)
-#   yang_crit  criterion level: same criterion, same checker label; target "met" and rival "not met"
+#   yang_criterion  criterion level: same criterion, same checker label; target "met" and rival "not met"
 #              (P(met) verdicts, independent: v_t * (1 - v_r), as measures/yang.py treats soft votes)
-YANG = ["yang_inst", "yang_crit"]
+YANG = ["yang_answer", "yang_criterion"]
 YANG_EPS = 0.025
 
 
-def yang_inst(o, k, iota=0.0):
+def yang_answer(o, k, iota=0.0):
     if o.empty or k.empty:
         return float("nan")
     a, b = _instances(o), _instances(k)
@@ -180,7 +180,7 @@ def yang_inst(o, k, iota=0.0):
     return pir - null
 
 
-def yang_crit(o, k, iota=0.0):
+def yang_criterion(o, k, iota=0.0):
     if o.empty or k.empty:
         return float("nan")
     o = o.assign(w=o.w if "w" in o else 1.0)
@@ -203,4 +203,4 @@ EXTRA = [INSTANCE] + YANG          # real-data-only rubric measures
 
 
 def extra(o, k, iota=0.0):
-    return {INSTANCE: inst_ratio(o, k, iota), "yang_inst": yang_inst(o, k, iota), "yang_crit": yang_crit(o, k, iota)}
+    return {INSTANCE: inst_ratio(o, k, iota), "yang_answer": yang_answer(o, k, iota), "yang_criterion": yang_criterion(o, k, iota)}

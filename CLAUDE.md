@@ -23,7 +23,7 @@ Yang et al., Pombal et al. (IFEval, HealthBench), plus our own judgments (infer/
 | `infer/` | vLLM + Aleph inference; run orders in `infer/README.md` |
 | `scripts/`, `logs/<run>/` | submit scripts; per-run scripts and pre-stated rules (job output in `logs/` is git-ignored) |
 | `paths.py` | `RESULTS`, `SIM_RESULTS`, `ROOT` |
-| `docs/` | `intro_outline.md` |
+| `docs/` | `paper.md` (living paper draft), `experiments.md` (logbook of every experiment); `python -m docs.build` fills their tables from `results/` and writes HTML to `data/pages/`; `intro_outline.md` |
 | `archive/` | simulator (`synth/`, `sim/`), withdrawn analyses, old plans; see `archive/README.md` |
 | git-ignored | `results/`, `data/`, `infer/data/` (datasets, answers, verdicts), all `*.csv`/`*.jsonl`. Copy between clusters with rsync |
 

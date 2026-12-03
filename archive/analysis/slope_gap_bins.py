@@ -66,7 +66,7 @@ if __name__ == "__main__":
     out = {}
     for name, (unit, fe) in DESIGNS.items():
         u = _unit_stats(df, unit)
-        out[name] = {"eo_vs_p": binned(u, "eo", "p", "acc", fe, "w_eo"),
+        out[name] = {"eo_vs_p": binned(u, "equal_opportunity", "p", "acc", fe, "w_eo"),
                      "hspp_vs_acc": binned(u, "fpr", "acc", "p", fe, "nb")}
         print(name, {k: round(v["slope"], 3) for k, v in out[name].items()})
     json.dump(out, open(OUT, "w"))

@@ -18,7 +18,7 @@ The measures live on the probability scale, so they do not move by delta itself;
 the response does not depend on which target (or how strong) it is.
 
 Comparison sets: all (usual), Fix A (strength-matched, |pass-rate diff| <= .04);
-Fix B (two-judge difference, all comparison models) and A + B, for matched_fail.
+Fix B (two-judge difference, all comparison models) and A + B, for roytburg.
 
 Form B (python -m archive.analysis.rubric_injection waive): instead of a log-odds shift, the judge waves the
 target's answers through with probability pi, at random (independent of item and answer):
@@ -132,7 +132,7 @@ def two_judge(df, rate, delta_match):
                     res[dl] = float(np.mean(per_k))
             if len(res) == len(DELTAS):
                 r, lin = response(lambda dl: res[dl])
-                rows.append({"set": "Fix B" if delta_match is None else "Fix A + B", "measure": "matched_fail",
+                rows.append({"set": "Fix B" if delta_match is None else "Fix A + B", "measure": "roytburg",
                              "judge": J, "target": G, "gap": gap, "response": r, "linearity": lin})
     return rows
 
@@ -168,7 +168,7 @@ def main():
                     "within-judge sd/mean": within.std() / x.response.mean(),
                     "within-judge corr with strength": np.corrcoef(gw, within)[0, 1]})
     print(); print(pd.DataFrame(dec).sort_values(["measure", "set"]).round(3).to_string(index=False))
-    print(); print(r[(r.measure == "matched_fail") & (r.set == "all")].groupby("judge").response
+    print(); print(r[(r.measure == "roytburg") & (r.set == "all")].groupby("judge").response
                    .agg(["mean", "std"]).sort_values("mean").round(3).to_string())
 
 

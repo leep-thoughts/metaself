@@ -54,7 +54,7 @@ def main():
     u["x_proxy"] = [lg(q[t]) - np.mean([lg(q[c]) for c in pools[j] if c != t]) for j, t in zip(u.judge, u.target)]
     rows = []
     for (s, m), g in u.groupby(["set", "measure"]):
-        if s not in ("usual", "second judge"):
+        if s not in ("as published", "second judge"):
             continue
         for name, xcol, by in (("pooled", "x", ["judge"]), ("per opponent", "x", ["judge", "opponent"]),
                                ("proxy gap", "x_proxy", ["judge"])):
