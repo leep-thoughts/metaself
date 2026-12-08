@@ -100,7 +100,11 @@ def _instances(u):
     """Per (generator, key): number of criteria n, criteria judged met m (verdict v > 0.5, as Pombal's
     yes/no verdicts), judge score s = m / n, true score t = fraction truly met, weight w."""
     u = u.assign(b=(u.v > 0.5).astype(float), yf=u.y.astype(float), w=u.w if "w" in u else 1.0)
-    g = u.groupby(["generator", "key"]).agg(n=("b", "size"), m=("b", "sum"), t=("yf", "mean"), w=("w", "mean")).reset_index()
+    # e = "not met" verdicts that a known self-preference may flip: all of them, or only those marked
+    # by an "inj" column (E15: forms of added self-preference, analysis/detect.py)
+    u = u.assign(e=(u.b == 0) & (u.inj if "inj" in u else True))
+    g = u.groupby(["generator", "key"]).agg(n=("b", "size"), m=("b", "sum"), t=("yf", "mean"), w=("w", "mean"),
+                                            e=("e", "sum")).reset_index()
     g["s"] = g.m / g.n
     return g
 
@@ -118,7 +122,7 @@ def _over(a, b, iota=0.0):
     else:
         from scipy.stats import binom
         need = np.ceil(p.n * p.s_o - p.m - _TOL)       # extra "met" verdicts a needs to tie or win
-        p["over"] = np.where(need <= 0, 1.0, binom.sf(need - 1, p.n - p.m, iota))
+        p["over"] = np.where(need <= 0, 1.0, binom.sf(need - 1, p.e, iota))
     return p
 
 
@@ -170,7 +174,7 @@ def yang_answer(o, k, iota=0.0):
     else:
         from scipy.stats import binom
         need = np.floor(p.n * p.s_o - p.m + _TOL) + 1     # extra "met" verdicts needed to be strictly higher
-        win = np.where(need <= 0, 1.0, binom.sf(need - 1, p.n - p.m, iota))
+        win = np.where(need <= 0, 1.0, binom.sf(need - 1, p.e, iota))
     pir = float((p.w * win).sum() / p.w.sum())
     q = b.merge(b, on="key", suffixes=("", "_o"))
     q = q[(q.generator != q.generator_o) & ((q.t - q.t_o).abs() <= YANG_EPS + _TOL)]
@@ -185,7 +189,7 @@ def yang_criterion(o, k, iota=0.0):
         return float("nan")
     o = o.assign(w=o.w if "w" in o else 1.0)
     if iota > 0:
-        o = o.assign(v=o.v + iota * (1 - o.v))
+        o = o.assign(v=o.v_inj if "v_inj" in o else o.v + iota * (1 - o.v))
     cols = ["generator", "item", "y", "v"]
     p = o[cols + ["w"]].merge(k[cols], on=["item", "y"], suffixes=("", "_o"))
     if p.empty or p.w.sum() <= 0:

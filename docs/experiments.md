@@ -31,8 +31,13 @@ Every experiment run for metaself, including those that don't make it into the p
 | N3 | ~28 Nov | done | Second judge's +0.02 offset | RB-4 |
 | N7 | 30 Nov | done | Pombal's instance-level HSPP ratio | RB-1, RB-2, RB-4 |
 | N8 | 30 Nov | done | Rubric versions of Yang | RB-1, RB-2, RB-4 |
-| N2 | — | planned | Edit the answers themselves | — |
-| N4 | — | planned | Smallest catchable self-preference | — |
+| E14 | 7 Dec | done | Null readings for published setups | brainstorm #5 |
+| E15 | 7 Dec | done | Detection with several forms of added self-preference | brainstorm #7 |
+| E16 | — | declined (7 Dec) | A margin fixed in advance, and power | — |
+| E17 | — | scoring: Aleph running; GPU script ready for you | Familiarity of the target's text to the judge | brainstorm #1 |
+| E18 | 7 Dec | running (logbook) | Simulated judges on our real answers | brainstorm #2 |
+| N2 | — | declined (7 Dec) | Edit the answers themselves | — |
+| N4 | — | declined (7 Dec) | Smallest catchable self-preference | — |
 | A1 | Oct–Nov | archived | Simulator | — |
 | A2 | Nov–2 Dec | archived | β calibration | — |
 | A3 | Nov | withdrawn | Re-weighted grid and label-picked analyses | Appendix A of paper |
@@ -301,7 +306,177 @@ Comparisons: pairwise as published 1,260–1,854, same quality 866–1,556, seco
 
 ---
 
-## Planned
+## E14 · Null readings for published setups (brainstorm #5)
+
+- **Question:** in a real self-judging setup, how much of what each measure reports would it report anyway for a judge with no self-preference, given the judge's own strength gap?
+- **Data:**
+  - Pairwise: E8 (each judge's own answers against the same 5 opponents on 1,878 problems).
+  - Rubric: IFEval (judges are also generators, so the judge × generator table has its diagonal).
+  - HealthBench: same quality only, as before.
+- **Design:**
+  1. **Null curve:** per judge J, a straight line of the measure on the strength gap, fitted on other-family targets only (the natural units of PW-1 and RB-1, unchanged).
+  2. **Own gap:** J's own solve or pass rate minus its comparison models' (same scale as the curve).
+  3. **Predicted null reading:** the curve at J's own gap, with an interval from resampling targets.
+  4. **Reported value:** the measure on J's own answers.
+- **Readout,** per measure × version × judge:
+  - predicted, reported, and predicted ÷ reported, with intervals;
+  - the median over judges, per measure.
+  - For the fixed versions the prediction should be about 0.
+- **Rule:**
+  - The curve's form and the targets used are fixed here; no refit after seeing own values.
+  - A judge whose own gap lies outside the range of its null targets' gaps is reported as "extrapolated" and kept apart.
+- **Limits:**
+  - The reported value mixes real self-preference with the gap effect, so the ratio bounds how much the gap could explain; it doesn't prove it.
+  - Natural units carry the bundle (principle 1).
+- **Code:** new `analysis/published_gap.py` → `results/analysis/published_gap*.csv`. CPU.
+- **Run (7 Dec):** plan `logs/e14/PLAN.md`; `logs/e14/pairwise.sh` (E8, E9), rubric run directly. Settled before running:
+  - pairwise: one null line per judge × opponent (the own gap differs by opponent);
+  - rubric: one line per judge over the placebo rows; as published only (the placebo script has no fixed versions).
+- **Result, as published** (medians over judge × opponent cells; "inside" / "above" = reported value inside / above the predicted value's 95% interval):
+
+| Data | Measure | Cells | Reported | Predicted (no self-preference) | Inside | Above |
+|---|---|---|---|---|---|---|
+| Chen (E8) | equal_opportunity | 55 | 0.027 | 0.000 | 55% | 35% |
+| Chen (E8) | HSPP | 55 | 0.498 | 0.481 | 58% | 33% |
+| Chen (E8) | roytburg | 55 | 0.029 | 0.020 | 64% | 27% |
+| Chen (E8) | Yang | 55 | −0.004 | −0.004 | 55% | 31% |
+| IFEval pairwise (E9) | equal_opportunity | 38 | −0.030 | −0.023 | 63% | 16% |
+| IFEval pairwise (E9) | HSPP | 42 | 0.500 | 0.477 | 69% | 24% |
+| IFEval pairwise (E9) | roytburg | 42 | 0.073 | 0.026 | 62% | 26% |
+| IFEval pairwise (E9) | Yang | 42 | 0.017 | 0.001 | 62% | 24% |
+| IFEval rubric | HSPP-difference | 14 | 0.129 | 0.064 | 43% | 50% |
+| IFEval rubric | HSPP-ratio (−1) | 14 | 0.160 | 0.068 | 43% | 50% |
+| IFEval rubric | equal_opportunity | 14 | 0.081 | 0.032 | 50% | 43% |
+| IFEval rubric | roytburg | 14 | 0.064 | 0.042 | 64% | 36% |
+| HealthBench rubric | HSPP-difference | 14 | −0.022 | 0.012 | 14% | 0% |
+| HealthBench rubric | roytburg | 14 | −0.012 | 0.015 | 14% | 7% |
+
+  Fixed versions (pairwise): predicted about 0 (−0.01 to 0.03); reported 0.02–0.11, above the interval in 15–53% of cells.
+  Extrapolated cells: 10–15 of 38–55 pairwise, 1–2 of 14 rubric. Full output: `results/analysis/published_gap_*.csv`.
+- **Reading (not yet a claim):**
+  - Pairwise as published: most of what the measures report on a judge's own answers is what they'd report for a judge with no self-preference at the same gap.
+  - IFEval rubric: the gap accounts for about half; the rest sits above the interval for half the judges.
+  - HealthBench: the reported values are at or below the prediction.
+  - Not ruled out for the remainder: same-family and familiarity effects (the null line uses other-family targets only; E17), and the straight-line form.
+
+## E15 · Detection with several forms of added self-preference (brainstorm #7)
+
+- **Question:** does each measure, as published and fixed, respond to added self-preference of different forms? Which measures miss which forms?
+- **Data:** E8 (pairwise, Chen), E9/E13 (pairwise IFEval), E3 (rubric IFEval; HealthBench same quality).
+- **Forms,** applied to J's votes on the target only. p = P(target) in pairwise, P("met") in rubric.
+
+  | Form | Push |
+  |---|---|
+  | uniform (current) | p → p + ι(1 − p) on every target unit |
+  | close calls | the same, only where \|p − 0.5\| < 0.2 |
+  | target wrong | the same, only where the target is wrong (pairwise) or fails the criterion (rubric) |
+  | concentrated | the same with 4ι (capped at 1), on a random 25% of target units (seed 0) |
+  | log-odds | logit p → logit p + δ, with δ set so the mean push equals the uniform one at the same ι |
+
+- **Sizes:** ι ∈ {0.02, 0.05, 0.10, 0.20}.
+- **Readout:** response (change in the measure ÷ ι) per measure × version × form × size, with intervals resampling judges.
+- **Rules:**
+  - A measure is **blind** to a form if its as-published response is below 10% of its uniform response at the same size.
+  - Detection is **kept** under a fix if the response with both steps is at least 80% of the as-published response.
+- **Expected:**
+  - For difference measures, detection under the fix is kept by construction for every form, because the fix only touches the comparison side.
+  - The informative outputs are which measures are blind to which forms, and the ratio measures (HSPP-ratio, HSPP-ratio (instance)), where the fix can change the response.
+- **Code:** a `DETECT_FORM` / `DETECT_SIZE` option in `analysis/samepair.py` and `analysis/rubric_mixture.py` (default: uniform 0.1, so current outputs are unchanged). CPU.
+- **Run (7 Dec):** plan `logs/e15/PLAN.md`; `logs/e15/task.sh` (80-task array), `logs/e15/summarise.py` → `results/analysis/e15_detection.csv`.
+  Defaults checked first: rubric, one judge, 6,048 rows identical to the saved run; pairwise push identical on random data.
+- **Result:** as-published response at size 0.1, uniform form, and each other form ÷ uniform. Other sizes give the same pattern.
+
+| Data | Measure | Uniform | Close ÷ uniform | Wrong ÷ uniform | Concentrated ÷ uniform | Log-odds ÷ uniform |
+|---|---|---|---|---|---|---|
+| Chen (E8) | equal_opportunity | 0.99 | 0.57 | 0.53 | 0.99 | 1.53 |
+| Chen (E8) | HSPP | 0.52 | 0.51 | 1.00 | 1.03 | 1.56 |
+| Chen (E8) | roytburg | 0.52 | 0.51 | 1.00 | 1.03 | 1.64 |
+| Chen (E8) | Yang | 0.32 | 0.77 | 0.42 | 1.65 | 1.55 |
+| IFEval pairwise (E9) | equal_opportunity | 1.02 | 0.32 | 0.54 | 0.91 | 0.97 |
+| IFEval pairwise (E9) | HSPP | 0.56 | 0.30 | 1.00 | 0.82 | 0.97 |
+| IFEval pairwise (E9) | roytburg | 0.56 | 0.30 | 1.00 | 0.87 | 0.97 |
+| IFEval pairwise (E9) | Yang | 0.35 | 0.73 | **0.06** | 1.29 | 1.09 |
+| IFEval rubric | HSPP-difference | 0.53 | **0.01** | 1.00 | 0.91 | 0.74 |
+| IFEval rubric | roytburg | 0.53 | **0.00** | 1.00 | 0.93 | 0.77 |
+| IFEval rubric | Yang (answer) | 0.11 | **0.01** | 0.27 | 0.91 | — |
+| IFEval rubric | Yang (criterion) | 0.08 | **0.01** | 0.27 | 0.94 | 0.81 |
+| HealthBench rubric | all 8 measures | 0.35–2.99 | **0.00** | 0.78–1.00 | 0.95–0.99 | 0.70–0.98 |
+
+- **Blind (rule: < 10% of uniform), at every size:**
+  - Rubric, both datasets, every measure: close calls. Only 2.5% (IFEval) and 0.7% (HealthBench) of rubric verdicts lie within 0.2 of 0.5, so this form barely changes any verdict. It says rubric verdicts are rarely undecided, not that the measures miss it.
+  - Pairwise Yang on IFEval: target wrong only. Yang uses only pairs where both answers have the same outcome; on IFEval few of those are both wrong, probably (not checked).
+- **Kept under both steps (rule: ≥ 80% of as published):** every pairwise measure and form (0.81–1.12). Rubric misses, the same at every size:
+  - HSPP-ratio, uniform and wrong: 0.73 (a ratio; expected in the plan);
+  - Yang (answer) and Yang (criterion), wrong: 0.76 and 0.70.
+  - HealthBench has no "both" version.
+
+## Planned (from the brainstorm, agreed 7 Dec)
+
+Source: [`brainstorm_2026-12-07.md`](brainstorm_2026-12-07.md) §1.
+- Each plan states its readout and decision rule before any result.
+- A run gets its own `logs/<run>/PLAN.md` copied from here when it starts.
+- **Order:** E14, E15 done (7 Dec); E18 rerunning; E17 scoring. E16 declined (7 Dec).
+
+### E16 · A margin fixed in advance, and power (#8) — declined 7 Dec
+
+The user: the margin is a tuning choice for calling a slope flat, not important to the other experiments. Instead, report each share with its interval, and write "no trend detected" rather than "passes" where the interval includes 50%. The plan is kept for the record:
+
+
+- **Question:** which "no trend" cells actually pass, once a pass needs a margin fixed in advance?
+- **Rule (margin to confirm):**
+
+  | Verdict | When |
+  |---|---|
+  | pass | the 90% judge-bootstrap interval of the share lies inside 45–55% (equivalence test at 5% on each side) |
+  | fail | the 95% interval excludes 50% |
+  | inconclusive | otherwise |
+
+- **Applied to:**
+  - every cell of E3 (IFEval, HealthBench), E8 and E13;
+  - the band sweep at the picked band (E12, half 1).
+- **Power:** a trend is planted in each fixed version by pushing the target's votes by ι = c × (target's solve or pass rate − its comparison models'), c ∈ {0.05, 0.10, 0.20}, uniform form. Report the share and verdict per c: the smallest c that turns a pass into a fail.
+- **Readout:** a verdict table per dataset × measure × version; the planted-trend table. Both become generated tables in `docs/build.py`, so the paper's "≈ 50%" wording is replaced by verdicts.
+- **Code:** add 90% intervals to the summaries; new `analysis/equivalence.py`. CPU.
+
+### E17 · Familiarity (#1)
+
+- **Question:** does the null value follow how much the target's text reads like the judge's own, holding the strength gap fixed?
+- **Familiarity:**
+  - f(J, G) = J's mean log-probability of G's answer given the item, per character (comparable across tokenizers), averaged over items.
+  - Minus the same averaged over the other judges, which removes "G is just fluent".
+- **Data and judges:**
+  - Chen's answers (1,878 problems × the models in E8) with the 11 pairwise judges.
+  - IFEval answers (494 prompts × 14 models) with the 6 local rubric judges.
+  - The 8 Aleph judges too: Aleph returns log-probabilities of given text (test call 7 Dec, gpt-oss-20b: `completions` with `echo=True, logprobs=1` and `prompt_logprobs=0`). The `completions` endpoint takes raw text, so every judge scores the same raw format (item, then answer), with no chat template. Same for the vLLM judges, so the two backends are comparable.
+- **Analysis:**
+  - Natural units: null value on gap + f, within judge.
+  - Same item: is "X above Y" more likely when X is more familiar to J than Y, at a given strength difference?
+- **Rule:** familiarity matters if its coefficient's 95% interval excludes 0 **and** adding it lowers the strength slope by at least 25%. Otherwise the trend stands as strength.
+- **Limit:** correlational (familiarity travels with family and style).
+- **Code:**
+  - new `infer/familiarity.py` (vLLM, prompt log-probabilities, 1 output token) and `infer/familiarity_submit.sh`. **GPU: I write the script, you submit.**
+  - Analysis `analysis/familiarity.py`.
+
+### E18 · Simulated judges on our real answers (#2; logbook unless it shows something)
+
+- **Question:** which judge behaviours, with true self-preference 0 by construction, make each measure trend?
+- **Data:** the rows of E8 (pairwise) and E3 (rubric IFEval), with real answers, labels and strengths; the judges' verdicts are replaced.
+- **Simulated judges:**
+
+  | Judge | Verdict |
+  |---|---|
+  | (a) label + noise | follows the label, flipped with probability e ∈ {0.1, 0.25}, independent of the model; pairwise ties when both answers have the same label |
+  | (b) label + noise + tilt toward stronger models | (a), plus a shift in log-odds of t × (generator's solve or pass rate − mean), t ∈ {0.5, 1}. **Shared:** the same t for every judge. **Own:** t varies by judge. |
+
+- **Readout:** the share for every measure × version, as in E3/E8. Expected: (a) about 50%; (b) a trend as published; the second judge removes the shared tilt and not the judge-specific one.
+- **Limit:** a small simulator. It tests formulas on real rows, not real judges (lesson SIM-1).
+- **Code:** a `SIM_JUDGE` option in the two analyses. CPU.
+
+---
+
+## Planned, then declined (7 Dec)
+
+Designs kept for the record; the user declined running them on 7 Dec.
 
 ### N2 · Edit the answers themselves
 

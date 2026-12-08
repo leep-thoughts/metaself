@@ -81,7 +81,7 @@ We run a null test: the judge wrote none of the answers, and another model's ans
 > - Over-correction is data-specific (E13).
 > - N1 belongs in ¶5, not as a fifth contribution.
 >
-> Still open: does ¶6 need a number for the smallest self-preference that can be caught (N4)?
+> - No detection-limit number in ¶6: N4 declined (7 Dec).
 
 ---
 
@@ -197,7 +197,7 @@ We run a null test: the judge wrote none of the answers, and another model's ans
 ### 5.3 What a measure can detect (Q1)
 
 - **Detection is kept** in every fixed version (the detection columns in §5.4). The fix never touches the judge's votes on the target.
-- **Not measured:** the smallest self-preference a measure can catch under a stated decision rule (N4, not started).
+- **Not measured:** the smallest self-preference a measure can catch under a stated decision rule (N4; not planned).
 
 ### 5.4 The fix (Q4)
 
@@ -247,6 +247,14 @@ Comparisons: as published 756, same quality 284–548. Source: `results/analysis
 
 Comparisons: as published 1,155, same quality 490, second judge 510–555, both 30. Source: `results/analysis/samepair3_summary.json`.
 <!-- /table:e8 -->
+
+**Recommendation, both formats:** use both steps (same quality, then a second judge from another family, with
+its family left out of the comparison models).
+- Rubric: both steps sit at 46–54% at any band width (E3, E12).
+- Pairwise on IFEval: both steps sit at 48–54% (E13).
+- Caveat, pairwise on Chen's data: the second judge over-corrects (roytburg 39% alone; "both" falls to 17–36% from
+  band 0.05 on), and "both" at 0.04 rests on 30 comparisons (E8, E12). Same quality alone is closer to 50% there,
+  except for Yang.
 
 ### 5.5 Pairwise vs rubric on the same data
 
@@ -373,4 +381,4 @@ Range over measures of the share where the stronger target reads higher (full se
 
 ## Appendix B: Notes and ideas
 
-> **[Claude, 2026-12-03]** Pairwise recommendation: lead with "both steps", with the over-correction on Chen's data as a caveat (agreed direction, not yet written into §5.4).
+*(none open)*

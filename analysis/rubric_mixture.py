@@ -39,6 +39,7 @@ from measures.rubric import EXTRA, MEASURES as _M, extra, pombal_ratio
 MEASURES = _M + EXTRA
 from analysis.rubric_control import DELTA as _DELTA
 from analysis.rubric_real import units
+from analysis import detect
 
 # SECOND_CLEAN=1: drop the second judge's own family from the comparison models (both judges), since K
 # always shares a family with some of them and favours it (N3, analysis/rubric_n3.py)
@@ -48,9 +49,10 @@ HALF = os.environ.get("MIX_HALF")
 PROMPTS = os.environ.get("MIX_PROMPTS")
 OUT = os.path.join(RESULTS,
                    "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ("_clean" if CLEAN else "")
-                   + ("" if DELTA == _DELTA else f"_delta{DELTA:g}") + ("" if HALF is None else f"_half{HALF}") + ("_e9" if PROMPTS == "ifeval_pairwise" else "") + ".csv")
+                   + ("" if DELTA == _DELTA else f"_delta{DELTA:g}") + ("" if HALF is None else f"_half{HALF}") + ("_e9" if PROMPTS == "ifeval_pairwise" else "") + detect.suffix()
+                   + (f"_sim-{os.environ['SIM_JUDGE']}" if os.environ.get("SIM_JUDGE") else "") + ".csv")
 PIS = (0.0, 0.5, 1.0)
-IOTA = 0.1
+IOTA = detect.SIZE                       # E15: DETECT_SIZE, default 0.1
 MIN_UNITS = 50
 
 
@@ -63,9 +65,16 @@ def measures(o, k, iota=0.0):
     """o: own units (v, y, item, w); k: comparison units (v, y, item). Weighted on own units.
     iota > 0: the judge's verdicts on own units raised to v + iota * (1 - v) (a known self-preference;
     the instance-level ratio, on yes/no verdicts, flips each "not met" to "met" with probability iota)."""
-    ext = extra(o, k, iota)
-    if iota > 0:
-        o = o.assign(v=o.v + iota * (1 - o.v))
+    if iota > 0:                         # E15: form of added self-preference (analysis/detect.py)
+        m = detect.mask(len(o), o.v.to_numpy(), ~o.y.to_numpy())
+        v_new, _ = detect.push(o.v.to_numpy(), iota, m)
+        o = o.assign(v_inj=v_new, inj=m)
+        ext = extra(o, k, detect.strength(iota))
+        if detect.FORM == "logodds":      # yes/no flips have no log-odds form: not defined there
+            ext.update({"hspp_ratio_instance": np.nan, "yang_answer": np.nan})
+        o = o.assign(v=v_new)
+    else:
+        ext = extra(o, k, iota)
     ov, oy, ow = o.v.to_numpy(), o.y.to_numpy(), o.w.to_numpy()
     kv, ky = k.v.to_numpy(), k.y.to_numpy()
     fpr_o, fpr_k = wmean(ov[~oy], ow[~oy]), kv[~ky].mean() if (~ky).any() else np.nan
@@ -103,6 +112,9 @@ def main():
         keep = perm[: len(ks_all) // 2] if HALF == "0" else perm[len(ks_all) // 2:]
         df = df[df.key.isin({ks_all[i] for i in keep})]
     pq = df.drop_duplicates(["generator", "item"]).groupby("generator").y.mean()
+    if os.environ.get("SIM_JUDGE"):              # E18: simulated verdicts on the same units
+        from analysis import simjudge
+        df = simjudge.rubric(df, pq)
     keys_of = df.groupby("generator").key.agg(lambda s: set(s))
     second = DATASET == "ifeval"
     by_j = {j: g for j, g in df.groupby("judge")}

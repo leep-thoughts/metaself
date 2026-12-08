@@ -18,7 +18,7 @@ import pandas as pd
 
 from paths import RESULTS, ROOT
 
-DOCS = [os.path.join(ROOT, "docs", f) for f in ("paper.md", "experiments.md")]
+DOCS = [os.path.join(ROOT, "docs", f) for f in ("paper.md", "experiments.md", "literature.md")]
 PAGES = os.path.join(ROOT, "data", "pages")
 VERSIONS = ["as published", "same quality", "second judge", "both"]
 PW = ["equal_opportunity", "hspp", "roytburg", "yang"]

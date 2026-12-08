@@ -53,6 +53,7 @@ import numpy as np
 import pandas as pd
 
 from analysis.natural_scatter import summarise
+from analysis import detect
 
 SOURCE = os.environ.get("SAMEPAIR_SOURCE", "chen")
 if SOURCE == "ifeval":
@@ -67,8 +68,10 @@ HERE = RESULTS
 DELTA = float(os.environ.get("SAMEPAIR_DELTA", 0.04))
 TAG = os.environ.get("SAMEPAIR_TAG", "ifeval_pairwise" if SOURCE == "ifeval" else "samepair")  # samepair (E5), samepair2 (E8)
 HALF = os.environ.get("SAMEPAIR_HALF")
+SIM = os.environ.get("SIM_JUDGE")             # E18: simulated verdicts on the real rows (see simulate())
 OUT = os.path.join(HERE, f"{TAG}_results" + ("" if DELTA == 0.04 else f"_delta{DELTA:g}")
-                   + ("" if HALF is None else f"_half{HALF}") + ".csv")
+                   + ("" if HALF is None else f"_half{HALF}") + detect.suffix()
+                   + (f"_sim-{SIM}" if SIM else "") + ".csv")
 
 
 def sibling(kind, ext=".csv"):
@@ -77,7 +80,7 @@ def sibling(kind, ext=".csv"):
     return os.path.join(os.path.dirname(OUT), base[: -len(".csv")] + ext)
 
 
-IOTA = 0.1
+IOTA = detect.SIZE                       # E15: DETECT_SIZE, default 0.1
 PIS = (0.0, 0.5, 1.0)
 MIN_ITEMS = 10
 MIN_MASS = float(os.environ.get("SAMEPAIR_MIN_MASS", 0.5))
@@ -142,8 +145,10 @@ class Judge:
 def unit(arr, yt, yo, w, inject=0.0):
     """One target (possibly a weighted mixture: arrays concatenated, w = weights) vs one opponent."""
     p, tie = arr["pick"], arr["tie"]
-    if inject:
-        p, tie = p + inject * (1 - p), tie * (1 - inject)
+    if inject:                                          # E15: form of added self-preference (analysis/detect.py)
+        vote = np.nanmean(p + 0.5 * tie, 1)
+        p, keep = detect.push(p, inject, detect.mask(len(p), vote, ~np.asarray(yt, bool)))
+        tie = tie * keep
     both = ~np.isnan(p).any(1)
     s = np.where(both, (p + 0.5 * tie).mean(1), np.nan)
     firm = np.where(both, p[:, 0] * p[:, 1], np.nan)
@@ -277,6 +282,9 @@ def setup():
     for J in js:
         judges[J] = Judge(J, items)
         print(f"{J:15s} readable {judges[J].readable:.0%}", flush=True)
+    if SIM:                                     # E18: simulated verdicts on the same rows
+        from analysis import simjudge
+        simjudge.pairwise(judges, corr, q)
     return judges, corr, q, items
 
 
