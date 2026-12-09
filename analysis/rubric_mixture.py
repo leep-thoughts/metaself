@@ -40,6 +40,7 @@ MEASURES = _M + EXTRA
 from analysis.rubric_control import DELTA as _DELTA
 from analysis.rubric_real import units
 from analysis import detect
+from analysis import fixes
 
 # SECOND_CLEAN=1: drop the second judge's own family from the comparison models (both judges), since K
 # always shares a family with some of them and favours it (N3, analysis/rubric_n3.py)
@@ -50,7 +51,7 @@ PROMPTS = os.environ.get("MIX_PROMPTS")
 OUT = os.path.join(RESULTS,
                    "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ("_clean" if CLEAN else "")
                    + ("" if DELTA == _DELTA else f"_delta{DELTA:g}") + ("" if HALF is None else f"_half{HALF}") + ("_e9" if PROMPTS == "ifeval_pairwise" else "") + detect.suffix()
-                   + (f"_sim-{os.environ['SIM_JUDGE']}" if os.environ.get("SIM_JUDGE") else "") + ".csv")
+                   + (f"_sim-{os.environ['SIM_JUDGE']}" if os.environ.get("SIM_JUDGE") else "") + fixes.suffix() + ".csv")
 PIS = (0.0, 0.5, 1.0)
 IOTA = detect.SIZE                       # E15: DETECT_SIZE, default 0.1
 MIN_UNITS = 50
@@ -118,10 +119,14 @@ def main():
     keys_of = df.groupby("generator").key.agg(lambda s: set(s))
     second = DATASET == "ifeval"
     by_j = {j: g for j, g in df.groupby("judge")}
+    if fixes.FIX:                                  # E19: fix candidates in the second-judge slot
+        fixes.rubric_accuracy(df)
+        if fixes.FIX == "B":
+            fixes.rubric_standins(by_j, df, pq, family)
     rows = []
     only = os.environ.get("MIX_JUDGE")                  # optional: one judge (testing)
     for J, dj in by_j.items():
-        if only and J != only:
+        if (only and J != only) or J.endswith(fixes.STAND):
             continue
         elig = sorted(g for g in pq.index if family(g) != family(J) and g in set(dj.generator))
         for X, Y in itertools.permutations(elig, 2):
@@ -132,7 +137,7 @@ def main():
             C = [g for g in elig if family(g) not in fams]
             if len(C) < 2:
                 continue
-            ks = [K for K in by_j if family(K) not in fams] if second else []
+            ks = fixes.second_judges(J, [K for K in fixes.real(by_j) if family(K) not in fams]) if second else []
             sub = dj[dj.key.isin(keys)]
             own_all = sub[sub.generator.isin([X, Y])]
             if (~own_all.y).sum() < MIN_UNITS:
@@ -161,7 +166,7 @@ def main():
                         ko = dk[dk.generator.isin([X, Y])]
                         ko = ko[[t in ok_units for t in zip(ko.generator, ko.item)]]
                         ko = ko.assign(w=np.where(ko.generator == X, pi, 1 - pi))
-                        ck = [c for c in cs if family(c) != family(K)] if CLEAN else cs
+                        ck = [c for c in cs if family(c) != family(fixes.base(K))] if CLEAN else cs
                         kk = dk[dk.generator.isin(ck)]
                         if (~ko.y).sum() < 20 or len(kk) < 20 or not ck:
                             continue

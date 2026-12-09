@@ -57,6 +57,8 @@ def pairwise():
     rng = np.random.default_rng(0)
     rows = []
     for J, jd in judges.items():
+        if J.endswith("^"):
+            continue
         pool = [t for t in jd.targets if sp.family(t) != sp.family(J)]
         for O in sorted({o for _, o in jd.a}):
             if (J, O) not in jd.a:
@@ -73,7 +75,7 @@ def pairwise():
                 rows.append({"judge": J, "opponent": O, "measure": r["measure"], "set": r["set"], "own_x": x_own,
                              "reported": r["value"], **f})
         print(J, flush=True)
-    name = os.path.basename(sp.sibling("units"))[: -len("_units.csv")]
+    name = os.path.basename(sp.sibling("units")).replace("_units", "", 1)[: -len(".csv")]
     return pd.DataFrame(rows), f"published_gap_{name}"
 
 

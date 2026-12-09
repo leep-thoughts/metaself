@@ -4,7 +4,7 @@ The user's two aims:
 1. **A stricter null test:** is our "null test" null enough?
 2. **A better fix pipeline:** the current fixes (matching on strength, subtracting a second judge) are fairly trivial.
 
-Nothing here has been run or agreed yet. Notes: `> **[who, date]** text`.
+Status (9 Dec): §1 agreed 7 Dec and run (E14, E15, E18; E17 still scoring); §2 run as E19 on 9 Dec. Results here are short; details and plans are in [`experiments.md`](experiments.md). Notes: `> **[who, date]** text`.
 
 ---
 
@@ -32,11 +32,21 @@ Agreed 2026-12-07 after discussion. Each check that is kept has a plan in [`expe
 | 5 | **Null readings for published setups** | A measure's null value depends on the strength gap between the target and its comparison models. In published studies the target is the judge's own answers, so the gap is fixed by the setup, and nobody reports it. | Read each judge's null curve (other-family targets only) at that judge's own gap in its real self-judging setup. That gives what the measure would report for a judge with no self-preference, next to what it does report. | E14 | CPU |
 | 7 | **Detection, several forms** | The current check uses one form of added self-preference (a uniform push). Real self-preference may sit on close calls, only on wrong answers, or on a few recognised items. Agreeing results across forms make the claim convincing. | Forms: uniform; close calls only; target wrong only; concentrated on a random 25% of items; log-odds scale. Sizes 2–20%. Is detection kept under the fix for every form, and which measures miss which forms? | E15 | CPU |
 
+**Results so far:**
+
+| # | Run | Result |
+|---|---|---|
+| 1 | E17, running | No result yet. Aleph: 6 of 8 judges scored; the 11 open judges' GPU part is not yet submitted. |
+| 5 | E14, done 7 Dec | **Pairwise, as published:** most of what a measure reports on a judge's own answers is what it would report for a judge with no self-preference at the same gap (HSPP: 0.50 reported, 0.48 predicted). **IFEval rubric:** the gap accounts for about half. **HealthBench:** reported values at or below the prediction. Family and familiarity effects not yet ruled out for the remainder. |
+| 7 | E15, done 7 Dec | **Kept under both steps:** every pairwise measure, every form (81–112% of the as-published response). **Rubric misses:** HSPP-ratio 73% (uniform, wrong only), Yang 70–76% (wrong only). **Blind:** every rubric measure to close calls, because only 0.7–2.5% of rubric verdicts are undecided; pairwise Yang on IFEval to "wrong only". Same pattern at every size. |
+
 ### Kept for the logbook only (cited only if it turns something up)
 
 | # | Concern | What it can and can't do | Plan | Cost |
 |---|---|---|---|---|
 | 2 | **Simulated judges on our real answers** | **Can:** separate "the measure's formula plus which pairs exist" from "how the judge behaves". Verdicts are generated with a set behaviour and true self-preference 0: (a) follows the label with noise; (b) also favours stronger models given the label, like X-1. **Can't:** fix errors in the labels themselves (it trusts them), or say anything about real judges (lesson SIM-1). A perfect judge probably reads exactly 0, so (a) with noise and (b) are the informative cases. | E18 | CPU |
+
+**Result (E18, done 8 Dec):** (a) label + noise reads about 50% everywhere: the formulas and pairs alone don't make a trend. (b) adding a lean toward stronger models gives 56–76% as published and reproduces the real pattern, including Yang not being fixed by same quality alone; both steps bring it to about 50%. A lean toward stronger models is enough to produce the failure; this doesn't show real judges have one (SIM-1). The first run was withdrawn (expected verdicts, not drawn ones).
 
 Label errors themselves would need a hand check (about 100 IFEval checker verdicts, sampled across model strengths). Not planned.
 
@@ -63,27 +73,43 @@ A measure or fix that passes both tiers is convincing. One that passes tier 2 bu
 
 ## 2. A better fix pipeline
 
-Today's fix is matching on strength plus subtracting one other judge. Ideas, from closest to what we do now to most different:
+Today's fix: matching on strength (same quality) plus subtracting the **mean over all other-family judges** (second judge). Ideas, from closest to what we do now to most different, as run in E19 on 9 Dec (pairwise Chen E8, pairwise IFEval E9, rubric IFEval):
 
-| # | Idea | What it is | Why it's better |
+| # | Idea | What it is, as run | Result (E19; share where the stronger target reads higher, 50% = no trend) |
 |---|---|---|---|
-| A | **Panel of second judges** | Subtract the mean of K other-family judges, or only those matched to J in accuracy | Less noisy than one judge. May remove the over-correction on Chen's data, if that comes from one judge's quirks or from an accuracy mismatch (HSPP's floor). |
-| B | **Predict the judge's verdict on non-self answers** | Fit J's verdicts from features (item, label, model strength, length, familiarity) on all non-self answers; self-preference = J's own verdicts minus the prediction | Matching is a special case of this. It handles several confounds at once. |
-| C | **Fill in the diagonal of the judge × generator table** | Fit a low-rank model to the off-diagonal cells, which captures quality, shared taste, judge harshness and family. Self-preference = how far the diagonal cell sits from the fit. | It turns the null test into the validation: hold out an off-diagonal cell as a fake diagonal, and it should read 0. The IFEval rubric data already has the full 14 × 14 table, diagonal included, since the judges are also the generators. CPU only. |
-| D | **Combine matching with prediction** | Matching (step 1) plus the prediction from B | Works if either part is right. |
-| E | **Compare against each judge's null values** | Read J's own value against the spread of its values for other models at the same strength gap: a calibrated score with a stated false-alarm rate | Builds in the stable per-model preferences (PW-12) instead of ignoring them |
+| A′ | **Accuracy-matched second judges** | Today's mean over other judges, keeping only judges whose accuracy is within 0.05 of J's (the panel itself is what we already do, see note) | Same as today: about 50% with wide intervals; Chen's roytburg still 63%. So an accuracy mismatch isn't what makes today's fix noisy or over-correct. |
+| B | **Predict J's verdict from the answer** | A regression, fitted on J's verdicts for other models' answers (never the target's, J's own or J's family's): inputs are the label, item difficulty, the model's strength, answer length (familiarity once E17 is in). Subtract the measure computed from the predicted verdicts. Linear least squares for now; other regression methods possible. | Alone: 51–70%, part of the trend left. With same quality (= idea D): about 50% except Yang (58–72%). Doesn't over-correct Chen's roytburg (52% alone vs today's 39%), narrow intervals. Detection kept (96–106%). |
+| C | **Fill in the judge × model table** | Table of the measure: rows judges, columns models, each cell = the measure for that judge with that model's answers as target. Fit judge effect + model effect + 1–2 shared factors on the cells whose judge and model are from different families; a cell's leftover = its value minus the fit made without it. Self-preference = the leftover on J's own cell. | **46–52% on every measure, both formats, all three datasets**, including Yang and Chen's roytburg where today's fix fails; narrowest intervals (about ±4 points). Rank 0 (judge + model effects only, close to today's subtraction) is as wide as today. Own-answer leftovers 0.01–0.09. |
+| D | **Matching + prediction** | B after the same-quality step | See B, "with same quality". |
+| E | **Score against J's own null spread** | J's value minus its null line at the target's strength gap (fitted on J's other-family models, the target left out), divided by the spread of those models around the line: a standard score | Trend shares about 50%, but 14–22% of non-self models score beyond ±1.96 instead of 5% (7–15% with prediction-interval spread). A judge's values for other models vary more than a line in strength allows. |
+| — | MintAdjust (Pombal et al. 2025) | Predicts a biased MT metric from other metrics, trained on unaffected systems | Not a candidate: it corrects scores for use and is checked against humans; it doesn't measure bias. |
+
+**Caveats on C and E:**
+- They use a different setup from today's fix: one real model per table cell, not same-item mixtures of two models. Their "as published" reference differs too, for example pairwise IFEval equal_opportunity reads 52% in the table and 76% in mixtures.
+- C's detection is by construction only, since the target cell is never in its own fit. It hasn't been checked against an actual known self-preference.
+
+> **[HL, 2026-12-08]** on A: Uh I thought that is what we are doing already?
+> **[Claude, 2026-12-09]** Yes: the second-judge step already averages over every eligible other-family judge. Only "keep judges with accuracy close to J's" was new; that is A′ above.
+> **[HL, 2026-12-08]** on B: So this is a regression thing? Can you elaborate?
+> **[Claude, 2026-12-09]** Yes: a regression of J's verdicts on properties of the answer, fitted where J can't be favouring itself; self-preference is what's left on J's own answers. Matching on strength is the crude version (one input). MintAdjust has the same structure with other judges' verdicts as inputs; ours uses the answer's own properties, which we have because every answer has an objective label.
+> **[HL, 2026-12-08]** on C and E: Elaborate
+> **[Claude, 2026-12-09]** Expanded in the table above.
 
 ### Choosing among fixes with the null test
 
-Treat the null test as the scoring rule: candidate fixes are compared on held-out models (no trend, about 0, detection kept). The fix is then selected by a stated criterion rather than argued for. That is a contribution in itself, beyond "matching + subtraction".
+Treat the null test as the scoring rule: candidate fixes are compared on held-out models (no trend, about 0, detection kept). The fix is then selected by a stated criterion rather than argued for. That is a contribution in itself, beyond "matching + subtraction". E19 is the first round of this.
 
 ---
 
-## Claude's picks (not agreed)
+## Where this stands (9 Dec)
 
-1. **Settle A vs B (§0).** The user's call.
-2. **Null test:** the oracle-judge and permutation nulls (#2, #4), plus the equivalence margin (#8). All CPU, on existing data.
-3. **Fix:** the table approach (C), with the panel (A) as a baseline to beat. It's CPU on IFEval's full judge × generator table, and it ties the fix to the null test.
+- **§0:** settled by the HL note. A and B have one cause, and we cover what we can measure; familiarity is checked by E17.
+- **§1:** E14, E15 and E18 are done. E17 is waiting on scoring.
+- **§2:** C looks best so far. B with same quality is second, except for Yang. A′ and E don't add anything over today's fix. Which to drop is your call ("we can remove redundant ones later", 9 Dec).
+- **Open before anything about C is claimed:**
+  - C in the same-item mixture setup;
+  - C's detection against a known added self-preference;
+  - other regression methods for B.
 
 ## Related papers
 
@@ -91,3 +117,4 @@ See [`literature.md`](literature.md):
 - Dark Current (2606.15610): null-input tests of judges; relevant to §1.
 - A Shared Taste for Model-Written Text (2610.00369): taste shared across judges vs an own-model premium, in a generator × selector table; relevant to §2C.
 - Who Judges Matters (2609.17857): family-conditioned preference; relevant to §2A and §2C.
+- Adding Chocolate to Mint (Pombal et al. 2025, TACL; arXiv 2503.08327): MintAdjust, a mitigation method with the same structure as §2B; not a measure.

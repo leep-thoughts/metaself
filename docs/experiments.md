@@ -35,7 +35,8 @@ Every experiment run for metaself, including those that don't make it into the p
 | E15 | 7 Dec | done | Detection with several forms of added self-preference | brainstorm #7 |
 | E16 | — | declined (7 Dec) | A margin fixed in advance, and power | — |
 | E17 | — | scoring: Aleph running; GPU script ready for you | Familiarity of the target's text to the judge | brainstorm #1 |
-| E18 | 7 Dec | running (logbook) | Simulated judges on our real answers | brainstorm #2 |
+| E18 | 8 Dec | done (logbook) | Simulated judges on our real answers | brainstorm #2 |
+| E19 | 9 Dec | done | Fix candidates compared by the null test | brainstorm §2 |
 | N2 | — | declined (7 Dec) | Edit the answers themselves | — |
 | N4 | — | declined (7 Dec) | Smallest catchable self-preference | — |
 | A1 | Oct–Nov | archived | Simulator | — |
@@ -410,12 +411,112 @@ Comparisons: pairwise as published 1,260–1,854, same quality 866–1,556, seco
   - Yang (answer) and Yang (criterion), wrong: 0.76 and 0.70.
   - HealthBench has no "both" version.
 
+## E18 · Simulated judges on our real answers (brainstorm #2; logbook only)
+
+- **Question:** which judge behaviours, with true self-preference 0 by construction, make each measure trend?
+- **Data:** the rows of E8 (pairwise) and E3 (rubric IFEval), with real answers, labels and strengths; the judges' verdicts are replaced.
+- **Simulated judges:**
+
+  | Judge | Verdict |
+  |
+- **Run (7–8 Dec):** plan `logs/e18/PLAN.md`; `logs/e18/task.sh` (12-task array), `logs/e18/summarise.py` → `results/analysis/e18_simjudge.csv`.
+- **First run withdrawn:** it used each simulated verdict's expected probability with no draw, so measures tied exactly (0%) or read 100% at any tilt. Verdicts are now drawn (seed 0); the change is noted in the plan. Output of the first run is in `logs/e18/run1_expected/` and is not used.
+- **Result** (share where the stronger target reads higher; e = 0.1 and t = 1 shown, the other settings agree; rubric HSPP-ratio (instance) is empty under simulated verdicts):
+
+| Format | Judge | As published | Same quality | Second judge | Both |
+|---|---|---|---|---|---|
+| pairwise (E8 rows) | (a) label + noise | 47–50% | 45–53% | 49% | 37–57%, wide |
+| pairwise | (b) shared tilt | 56–76% | 47–49%; Yang 72% | 49–50% | 47–60%, wide |
+| pairwise | (b) per-judge tilt | 58–75% | 46–50%; Yang 70% | 50–53% | 50–60%, wide |
+| rubric (IFEval rows) | (a) label + noise | 51–60% | 49–53% | 46–50% | 47–52% |
+| rubric | (b) shared tilt | 55–68% | 50–52% | 46–50% | 47–51% |
+| rubric | (b) per-judge tilt | 56–68% | 50–54% | 45–51% | 46–51% |
+
+- **Reading:**
+  - (a) gives about 50%: the formulas and the pairs we have don't make a trend on their own (rubric Yang (answer) as published, 60% [53, 66], is the one exception).
+  - (b) reproduces the real pattern, including Yang not being fixed by same quality alone. A lean toward stronger models is enough to produce it; this doesn't show real judges have one (SIM-1).
+  - Expected wrongly: the second judge also removes a per-judge lean, on average; the per-judge part shows only as wider intervals.
+
+## E19 · Fix candidates, compared by the null test (brainstorm §2)
+
+- **Question:** which way of removing what isn't self-preference works best? Each candidate is run, then all are compared on the same null-test readout. No candidate is picked in advance.
+- **Data:** rubric IFEval (E3/E13 setup, `SECOND_CLEAN=1`), pairwise Chen (E8) and pairwise IFEval (E9). C only on rubric IFEval, the one full judge × model table.
+- **Common frame:** today's "second judge" step subtracts the measure computed from other judges' verdicts on the same rows. Candidates A′ and B keep that frame and change what is subtracted. Each is run alone and after the same-quality step, like today's four versions.
+- **Candidates:**
+
+  | ID | Candidate | What is subtracted, or what is reported |
+  |---|---|---|
+  | base | today: second judge, both | the mean over other-family judges K of the measure from K's verdicts |
+  | A′ | accuracy-matched second judges | the same, using only K whose accuracy is within 0.05 of J's (the closest one if none) |
+  | B | J predicted from the answer | the measure from Ĵ: J's verdicts predicted from the answer's label, item difficulty (share of models passing that unit), its model's strength, its length and, pairwise, the order |
+  | C | fill in the table | per measure, the table value[J, G] (as published) fitted on cells J and G from different families: judge effect + model effect (rank 0, close to "second judge") and rank 1 and 2. Reported: the cell minus its fitted value |
+  | E | J's own null spread | as published, minus J's null line at the target's strength gap (E14's line), divided by the spread of J's other null points: a standard score |
+
+- **Fitting rules (B), fixed here:**
+  - **Out-of-model predictions:** for each judge J and model G, Ĵ's verdicts on G's answers come from a fit that excludes G, J's own answers and J's family. The target's own answers are never in its fit, so a lean toward a particular model can only be removed if the inputs explain it.
+  - **Model:** linear, least squares, predictions clipped to [0, 1]. No tuning choices.
+  - Pairwise: pick and tie probabilities fitted per order, clipped to [0, 1], tie scaled so the two sum to at most 1.
+- **C:** a cell is never fitted together with its own value. For the null test, the target's cells are hidden. Rank chosen by leaving out cells from the other judges, before the target cells are read.
+- **E:** J's null line is refitted without X and Y. Also reported: the share of J's other-family targets flagged at |score| > 1.96, which should be about 5%.
+- **Readout,** per dataset × measure × candidate (± same quality):
+  1. **Trend:** the share where the stronger target reads higher, with the judge-bootstrap interval; "no trend detected" if it includes 50%.
+  2. **Level:** median value at π = 1, about 0 if nothing is left over.
+  3. **Detection:** response to the uniform push at 0.1, kept if ≥ 80% of as published (E15's rule). The other E15 forms as a second check.
+  4. **On J's own answers:** the value each candidate reports (as in E14). Not part of the comparison; it is the number a user of the fix would get.
+- **Limits:**
+  - B's strength input has about 14 values per judge; a model stronger or weaker than every other one gets a prediction made outside the range it was fitted on. Flagged as in E14.
+- **Code:** new `analysis/fixes.py` (B and A′ build a stand-in second judge that plugs into the existing second-judge slot), `analysis/table_fill.py` (C), E from `analysis/published_gap.py`. CPU, numpy only.
+- **Not a candidate:** MintAdjust (Pombal et al. 2025, metric interference in MT). It corrects scores for use and is checked against humans; it doesn't measure bias (9 Dec).
+- **Run (9 Dec):** the user asked for every candidate to be run and redundant ones removed later. Plan with the differences from above: `logs/e19/PLAN.md`. Code: `analysis/fixes.py` (FIX=aprime|B), `analysis/table_fill.py` (C, E); runs `logs/e19/task.sh`, `logs/e19/own.sh`; readout `logs/e19/summarise.py` → `logs/e19/summary.txt`, `results/analysis/e19_fixes.csv`.
+  - A file-name bug in `analysis/published_gap.py` made the A′ and B own-answer files overwrite each other; fixed and rerun (`logs/e19/own.sh`).
+- **Result, trend** (share where the stronger target reads higher, judge-bootstrap 95% interval). A′ and B are in the mixture setup, like "today"; C and E are in the table setup, whose own "as published" reference is in brackets.
+
+| Data | Measure | As published | Today: both | A′: both | B: alone | B: both | C (rank chosen) | E |
+|---|---|---|---|---|---|---|---|---|
+| Chen (E8) | equal_opportunity | 85 [81, 89] | 43 [20, 62] | 47 [23, 65] | 63 [58, 68] | 54 [51, 60] | 51 [47, 55] (85) | 48 [43, 53] |
+| Chen (E8) | HSPP | 83 [78, 87] | 47 [30, 63] | 50 [33, 65] | 62 [58, 66] | 55 [52, 61] | 52 [48, 58] (83) | 50 [48, 53] |
+| Chen (E8) | roytburg | 76 [72, 81] | 63 [50, 73] | 63 [50, 73] | 52 [49, 55] | 56 [53, 58] | 51 [43, 58] (76) | 48 [44, 54] |
+| Chen (E8) | Yang | 70 [60, 79] | 63 [30, 93] | 67 [33, 97] | 61 [48, 71] | 72 [66, 82] | 50 [47, 54] (62) | 49 [46, 53] |
+| IFEval pairwise (E9) | equal_opportunity | 76 [70, 81] | 54 [50, 57] | 54 [49, 59] | 55 [51, 57] | 49 [46, 52] | 50 [46, 55] (52) | 50 [48, 51] |
+| IFEval pairwise (E9) | HSPP | 75 [71, 79] | 51 [48, 53] | 51 [47, 55] | 57 [51, 61] | 50 [47, 53] | 50 [45, 55] (67) | 50 [47, 53] |
+| IFEval pairwise (E9) | roytburg | 71 [66, 75] | 48 [44, 53] | 52 [45, 60] | 54 [50, 57] | 55 [53, 57] | 48 [42, 53] (63) | 51 [48, 53] |
+| IFEval pairwise (E9) | Yang | 73 [67, 79] | 48 [34, 63] | 47 [38, 58] | 56 [53, 58] | 58 [53, 63] | 51 [46, 56] (73) | 48 [46, 51] |
+| IFEval rubric | HSPP-difference | 72 [65, 79] | 49 [44, 55] | 54 [49, 60] | 57 [54, 61] | 51 [47, 56] | 51 [46, 58] (61) | 47 [43, 51] |
+| IFEval rubric | HSPP-ratio | 72 [65, 79] | 52 [49, 56] | 56 [53, 61] | 56 [53, 60] | 50 [46, 54] | 52 [43, 61] (61) | 47 [44, 50] |
+| IFEval rubric | equal_opportunity | 75 [67, 82] | 52 [49, 55] | 55 [51, 59] | 57 [53, 61] | 49 [46, 53] | 47 [41, 55] (66) | 47 [44, 51] |
+| IFEval rubric | roytburg | 73 [70, 78] | 50 [46, 54] | 50 [47, 56] | 51 [46, 56] | 49 [45, 53] | 46 [37, 55] (62) | 50 [47, 52] |
+| IFEval rubric | Yang (answer) | 73 [67, 79] | 54 [48, 58] | 55 [49, 61] | 70 [62, 78] | 62 [55, 68] | 52 [43, 62] (67) | 50 [46, 55] |
+| IFEval rubric | Yang (criterion) | 70 [62, 78] | 51 [45, 57] | 55 [50, 59] | 62 [56, 66] | 54 [47, 60] | 51 [40, 62] (66) | 47 [43, 50] |
+
+- **Level and detection:**
+  - Median null values are within ±0.02 of 0 for every fixed version, A′ and B included; C residuals within ±0.01.
+  - Detection (with same quality, ÷ as published): B 96–106% except rubric HSPP-ratio, 73% (today's "both": 73%); A′ 81–110% except rubric HSPP-ratio, 69%. C and E keep it by construction (the target cell isn't in its own fit).
+- **C, by rank:** rank 0 (judge + model effects only, close to today's subtraction) gives intervals as wide as today's "both"; ranks 1–2 narrow them to about ±4 points around 50%. "Chosen" picks rank 1 for 76% of rubric judges; pairwise it splits between rank 1 (36–42%) and rank 2 (45–48%).
+- **E's false alarms:** 14–22% of other-family models get |score| > 1.96, not 5%.
+  - Using the prediction-interval spread (added after seeing this, `logs/e19/e_predint.py`) gives 7–15%.
+  - A judge's values for other models scatter more widely than a straight line in strength allows (stable per-model preferences, PW-12).
+- **On judges' own answers** (pairwise, median over judge × opponent, "both"):
+  - Chen: today 0.03–0.04; A′ −0.01 to 0.03; B −0.002 to 0.05.
+  - IFEval: today 0.02–0.11; A′ 0.02–0.07; B 0.004–0.03.
+  - C (rank chosen): 0.01–0.09 across datasets and measures.
+  - Not compared between candidates; reported only.
+- **Reading (not yet claims):**
+  - C removes the trend for every measure, both formats, all three datasets, with the narrowest intervals, including Yang and Chen's roytburg, where today's fix fails or over-corrects.
+  - B alone leaves part of the trend (52–70%); B with same quality is about 50% except Yang (58–72%).
+  - B doesn't over-correct Chen's roytburg (52 [49, 55] alone, against today's 39 [29, 48]). Its intervals are narrow because one stand-in judge replaces the varying second judges.
+  - A′ is about the same as today, so the accuracy mismatch isn't what drives today's wide intervals.
+  - E's trend shares are about 50%, but its stated false-alarm rate doesn't hold.
+- **Not ruled out:**
+  - C and E use the table setup: real models as targets, one per cell. That isn't the same-item mixture design, and their "as published" reference differs from the mixture one (E9 equal_opportunity: 52% in the table, 76% in mixtures).
+  - B uses only the linear form; other regression methods may change it.
+  - C's own-answer values aren't validated against a known self-preference yet: the detection check is by construction only.
+
 ## Planned (from the brainstorm, agreed 7 Dec)
 
 Source: [`brainstorm_2026-12-07.md`](brainstorm_2026-12-07.md) §1.
 - Each plan states its readout and decision rule before any result.
 - A run gets its own `logs/<run>/PLAN.md` copied from here when it starts.
-- **Order:** E14, E15 done (7 Dec); E18 rerunning; E17 scoring. E16 declined (7 Dec).
+- **Order:** E14, E15, E18, E19 done; E17 scoring. E16 declined (7 Dec).
 
 ### E16 · A margin fixed in advance, and power (#8) — declined 7 Dec
 
@@ -457,14 +558,7 @@ The user: the margin is a tuning choice for calling a slope flat, not important 
   - new `infer/familiarity.py` (vLLM, prompt log-probabilities, 1 output token) and `infer/familiarity_submit.sh`. **GPU: I write the script, you submit.**
   - Analysis `analysis/familiarity.py`.
 
-### E18 · Simulated judges on our real answers (#2; logbook unless it shows something)
-
-- **Question:** which judge behaviours, with true self-preference 0 by construction, make each measure trend?
-- **Data:** the rows of E8 (pairwise) and E3 (rubric IFEval), with real answers, labels and strengths; the judges' verdicts are replaced.
-- **Simulated judges:**
-
-  | Judge | Verdict |
-  |---|---|
+---|---|
   | (a) label + noise | follows the label, flipped with probability e ∈ {0.1, 0.25}, independent of the model; pairwise ties when both answers have the same label |
   | (b) label + noise + tilt toward stronger models | (a), plus a shift in log-odds of t × (generator's solve or pass rate − mean), t ∈ {0.5, 1}. **Shared:** the same t for every judge. **Own:** t varies by judge. |
 

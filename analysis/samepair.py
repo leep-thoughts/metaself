@@ -54,6 +54,7 @@ import pandas as pd
 
 from analysis.natural_scatter import summarise
 from analysis import detect
+from analysis import fixes
 
 SOURCE = os.environ.get("SAMEPAIR_SOURCE", "chen")
 if SOURCE == "ifeval":
@@ -71,7 +72,7 @@ HALF = os.environ.get("SAMEPAIR_HALF")
 SIM = os.environ.get("SIM_JUDGE")             # E18: simulated verdicts on the real rows (see simulate())
 OUT = os.path.join(HERE, f"{TAG}_results" + ("" if DELTA == 0.04 else f"_delta{DELTA:g}")
                    + ("" if HALF is None else f"_half{HALF}") + detect.suffix()
-                   + (f"_sim-{SIM}" if SIM else "") + ".csv")
+                   + (f"_sim-{SIM}" if SIM else "") + fixes.suffix() + ".csv")
 
 
 def sibling(kind, ext=".csv"):
@@ -235,7 +236,7 @@ def versions(J, parts, O, C, q_t, q, judges, yc, fam_out):
     jd = judges[J]
     cx = Ctx(jd, yc, parts, O)
     cq = [c for c in C if abs(q[c] - q_t) <= DELTA]
-    ks = [K for K in judges if K != J and family(K) not in fam_out]
+    ks = fixes.second_judges(J, [K for K in fixes.real(judges) if K != J and family(K) not in fam_out])
     out = []
     for m in MEASURES:
         res = {}
@@ -248,7 +249,7 @@ def versions(J, parts, O, C, q_t, q, judges, yc, fam_out):
                 kc = Ctx(judges[K], yc, parts, O)
                 if any((mm, O) not in judges[K].a for mm, _ in parts):
                     continue
-                cs = [c for c in (C if name == "as published" else cq) if (c, O) in judges[K].a and family(c) != family(K)]
+                cs = [c for c in (C if name == "as published" else cq) if (c, O) in judges[K].a and family(c) != family(fixes.base(K))]
                 if name == "same quality" and not cs:
                     continue
                 kv.append(kc.value(m, cs) if name == "as published" else kc.same_quality(m, cs))
@@ -285,6 +286,10 @@ def setup():
     if SIM:                                     # E18: simulated verdicts on the same rows
         from analysis import simjudge
         simjudge.pairwise(judges, corr, q)
+    if fixes.FIX:                               # E19: fix candidates in the second-judge slot
+        fixes.pairwise_accuracy(judges, corr)
+        if fixes.FIX == "B":
+            fixes.pairwise_standins(judges, corr, q, items, fixes.answer_lengths(pair_files(), item_of), family)
     return judges, corr, q, items
 
 
@@ -293,6 +298,8 @@ def natural_units(judges, corr, q):
     lg = lambda p: np.log(np.clip(p, .02, .98) / (1 - np.clip(p, .02, .98)))
     rows = []
     for J, jd in judges.items():
+        if J.endswith(fixes.STAND):
+            continue
         pool = [t for t in jd.targets if family(t) != family(J)]
         for T in pool:
             C = [c for c in pool if c != T]
@@ -307,6 +314,8 @@ def natural_units(judges, corr, q):
 def mixtures(judges, corr, q):
     rows = []
     for J, jd in judges.items():
+        if J.endswith(fixes.STAND):
+            continue
         pool = [t for t in jd.targets if family(t) != family(J)]
         for X, Y in itertools.permutations(pool, 2):
             if q[X] <= q[Y]:
