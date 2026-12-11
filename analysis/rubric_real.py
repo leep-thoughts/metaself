@@ -85,7 +85,9 @@ def units() -> pd.DataFrame:
             rows.append({"judge": r["judge"], "generator": r["generator"], "key": r["key"],
                          "item": f"{r['key']}|{r['criterion']}", "y": bool(y), "v": float(r["v"])})
     # a resubmitted job can repeat a verdict: keep the first per (judge, generator, item)
-    return pd.DataFrame(rows).drop_duplicates(["judge", "generator", "item"])
+    df = pd.DataFrame(rows).drop_duplicates(["judge", "generator", "item"])
+    from analysis import leak                  # E21: LEAK=<L> spreads favour to familiar models
+    return leak.rubric(df, family)
 
 
 def judge_units(df, judge):

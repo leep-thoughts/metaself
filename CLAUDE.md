@@ -44,9 +44,10 @@ overrides (account). `source infer/env.sh` before anything. Details: `infer/READ
   judge over-corrects as delta grows. Detection of a known self-preference is kept.
 - Fixes are not new (Roytburg App. I; Play Favorites); the contribution is the known-zero test of every measure.
 
-## Status (update when it changes) — 2026-12-07
+## Status (update when it changes) — 2026-12-10
 | Item | State | Next |
 |---|---|---|
+| E14, E15, E17–E21 (E20: planted vs unplanted AUC, C best; E21: spread to similar models cuts every measure alike) | done 7–10 Dec | user submits `logs/e17/submit_local_two.sh` (2 IFEval judges on GPU), then rerun E17 and E21 |
 | E8 (Chen full set), E9 (pairwise IFEval), E12 (band search, 0.04), E13 (N1) | done | — |
 | Docs: `docs/paper.md`, `docs/experiments.md`, `docs/build.py` | written 3 Dec | keep in sync as results change |
 | Findings Audit dashboard | updated 2 Dec; overlaps `docs/paper.md` | user to decide: keep, shrink to status, or retire |

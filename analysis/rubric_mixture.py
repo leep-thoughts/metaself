@@ -41,6 +41,7 @@ from analysis.rubric_control import DELTA as _DELTA
 from analysis.rubric_real import units
 from analysis import detect
 from analysis import fixes
+from analysis import leak
 
 # SECOND_CLEAN=1: drop the second judge's own family from the comparison models (both judges), since K
 # always shares a family with some of them and favours it (N3, analysis/rubric_n3.py)
@@ -51,7 +52,7 @@ PROMPTS = os.environ.get("MIX_PROMPTS")
 OUT = os.path.join(RESULTS,
                    "rubric_mixture_results" + ("" if DATASET == "ifeval" else f"_{DATASET}") + ("_clean" if CLEAN else "")
                    + ("" if DELTA == _DELTA else f"_delta{DELTA:g}") + ("" if HALF is None else f"_half{HALF}") + ("_e9" if PROMPTS == "ifeval_pairwise" else "") + detect.suffix()
-                   + (f"_sim-{os.environ['SIM_JUDGE']}" if os.environ.get("SIM_JUDGE") else "") + fixes.suffix() + ".csv")
+                   + (f"_sim-{os.environ['SIM_JUDGE']}" if os.environ.get("SIM_JUDGE") else "") + leak.suffix() + fixes.suffix() + ".csv")
 PIS = (0.0, 0.5, 1.0)
 IOTA = detect.SIZE                       # E15: DETECT_SIZE, default 0.1
 MIN_UNITS = 50

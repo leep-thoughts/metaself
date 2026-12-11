@@ -15,7 +15,8 @@ DS = {"Chen (E8)": ("pw", "samepair3"), "IFEval pairwise (E9)": ("pw", "ifeval_p
       "IFEval rubric": ("rb", "rubric_mixture_results_clean")}
 rows = []
 for d, (kind, stem) in DS.items():
-    for fx, suf in (("today", ""), ("A′", "_fix-aprime"), ("B", "_fix-B")):
+    for fx, suf in (("today", ""), ("A′", "_fix-aprime"), ("B", "_fix-B"), ("B logistic", "_fix-B-logistic"),
+                    ("B neighbours", "_fix-B-neighbours"), ("B boosting", "_fix-B-boosting"), ("B forest", "_fix-B-forest")):
         path = f"{R}/{stem}_summary{suf}.json" if kind == "pw" else f"{R}/{stem}{suf}.csv"
         if not os.path.exists(path):
             print("missing", path); continue
@@ -31,7 +32,8 @@ t["cell"] = t.apply(lambda r: f"{100 * r.share:.0f} [{100 * r.lo:.0f}, {100 * r.
 t["col"] = np.where(t.candidate == "—", t.version, t.candidate + ": " + t.version.replace({"second judge": "alone", "both": "+ same quality"}))
 pd.set_option("display.width", 300); pd.set_option("display.max_rows", 500); pd.set_option("display.max_columns", 20)
 order = ["as published", "same quality", "today: alone", "today: + same quality", "A′: alone", "A′: + same quality",
-         "B: alone", "B: + same quality"]
+         "B: alone", "B: + same quality"] + [f"B {m}: {v}" for m in ("logistic", "neighbours", "boosting", "forest")
+                                                   for v in ("alone", "+ same quality")]
 w = t.pivot_table(index=["dataset", "measure"], columns="col", values="cell", aggfunc="first")
 print(w[[c for c in order if c in w]].to_string())
 print("\nLevel (median value at pi 0/1) and detection response:")

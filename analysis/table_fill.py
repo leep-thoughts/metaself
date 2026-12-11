@@ -60,18 +60,22 @@ def rubric_table():
         print(J, flush=True)
     print(f"{len(common)} prompts common to all models")
     from infer.ifeval_rubric import DATASET
-    return pd.DataFrame(rows), pq.to_dict(), family, f"rubric_{DATASET}"
+    from analysis import leak
+    return pd.DataFrame(rows), pq.to_dict(), family, f"rubric_{DATASET}" + leak.suffix()
 
 
 def pairwise_table():
     from analysis import samepair as sp
-    name = os.path.basename(sp.sibling("units"))[: -len("_units.csv")]
+    name = os.path.basename(sp.sibling("units")).replace("_units", "", 1)[: -len(".csv")]   # keeps suffixes
     u = pd.read_csv(sp.sibling("units"))
     u = u[u.set == "as published"]
     q = json.load(open(sp.sibling("summary", ".json")))["solve_rate"]
     t = u.rename(columns={"opponent": "group", "target": "model", "x": "gap"})[
         ["group", "judge", "model", "measure", "value", "response", "gap"]]
-    own = pd.read_csv(os.path.join(RESULTS, f"published_gap_{name}.csv"))
+    path = os.path.join(RESULTS, f"published_gap_{name}.csv")
+    if not os.path.exists(path):                 # own cells are optional (E21 runs have none)
+        return t, q, sp.family, name
+    own = pd.read_csv(path)
     own = own[own.set == "as published"].rename(columns={"opponent": "group", "reported": "value", "own_x": "gap"})
     own = own.assign(model=own.judge, response=np.nan)[t.columns]
     return pd.concat([t, own]), q, sp.family, name
@@ -196,7 +200,7 @@ def pair_rows(cell, q, col, family):
     """Same-table pairs X stronger than Y, both other-family to J: X's cell above Y's?"""
     rows = []
     for (grp, m, J), g in cell.groupby(["group", "measure", "judge"]):
-        g = g[(g.model != J) & (g.model.map(family) != family(J))].set_index("model")[col]
+        g = g[(g.model != J) & (g.model.map(family) != family(J))].set_index("model")[col].dropna()   # empty cells are not "lower"
         for X in g.index:
             for Y in g.index:
                 if q[X] > q[Y] and X != grp and Y != grp:

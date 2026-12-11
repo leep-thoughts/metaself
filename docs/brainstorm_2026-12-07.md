@@ -4,7 +4,7 @@ The user's two aims:
 1. **A stricter null test:** is our "null test" null enough?
 2. **A better fix pipeline:** the current fixes (matching on strength, subtracting a second judge) are fairly trivial.
 
-Status (9 Dec): §1 agreed 7 Dec and run (E14, E15, E18; E17 still scoring); §2 run as E19 on 9 Dec. Results here are short; details and plans are in [`experiments.md`](experiments.md). Notes: `> **[who, date]** text`.
+Status (10 Dec): §1 agreed 7 Dec and run (E14, E15, E17, E18); §2 run as E19 on 9–10 Dec. Results here are short; details and plans are in [`experiments.md`](experiments.md). Notes: `> **[who, date]** text`.
 
 ---
 
@@ -36,7 +36,7 @@ Agreed 2026-12-07 after discussion. Each check that is kept has a plan in [`expe
 
 | # | Run | Result |
 |---|---|---|
-| 1 | E17, running | No result yet. Aleph: 6 of 8 judges scored; the 11 open judges' GPU part is not yet submitted. |
+| 1 | E17, done 10 Dec | **Familiarity doesn't explain the trend.** Stronger models aren't more familiar to the judge (correlation median −0.25 Chen, −0.10 IFEval). The plan's rule is met in 0 of 44 tests; the one clear coefficient points toward *less* familiar answers (Chen, Yang). "No sign of it", not "shown absent": wide intervals, correlational. IFEval: 17 of 19 judges (2 still scoring on Aleph). Check: each judge finds its own family's answers most familiar. |
 | 5 | E14, done 7 Dec | **Pairwise, as published:** most of what a measure reports on a judge's own answers is what it would report for a judge with no self-preference at the same gap (HSPP: 0.50 reported, 0.48 predicted). **IFEval rubric:** the gap accounts for about half. **HealthBench:** reported values at or below the prediction. Family and familiarity effects not yet ruled out for the remainder. |
 | 7 | E15, done 7 Dec | **Kept under both steps:** every pairwise measure, every form (81–112% of the as-published response). **Rubric misses:** HSPP-ratio 73% (uniform, wrong only), Yang 70–76% (wrong only). **Blind:** every rubric measure to close calls, because only 0.7–2.5% of rubric verdicts are undecided; pairwise Yang on IFEval to "wrong only". Same pattern at every size. |
 
@@ -77,16 +77,17 @@ Today's fix: matching on strength (same quality) plus subtracting the **mean ove
 
 | # | Idea | What it is, as run | Result (E19; share where the stronger target reads higher, 50% = no trend) |
 |---|---|---|---|
-| A′ | **Accuracy-matched second judges** | Today's mean over other judges, keeping only judges whose accuracy is within 0.05 of J's (the panel itself is what we already do, see note) | Same as today: about 50% with wide intervals; Chen's roytburg still 63%. So an accuracy mismatch isn't what makes today's fix noisy or over-correct. |
-| B | **Predict J's verdict from the answer** | A regression, fitted on J's verdicts for other models' answers (never the target's, J's own or J's family's): inputs are the label, item difficulty, the model's strength, answer length (familiarity once E17 is in). Subtract the measure computed from the predicted verdicts. Linear least squares for now; other regression methods possible. | Alone: 51–70%, part of the trend left. With same quality (= idea D): about 50% except Yang (58–72%). Doesn't over-correct Chen's roytburg (52% alone vs today's 39%), narrow intervals. Detection kept (96–106%). |
-| C | **Fill in the judge × model table** | Table of the measure: rows judges, columns models, each cell = the measure for that judge with that model's answers as target. Fit judge effect + model effect + 1–2 shared factors on the cells whose judge and model are from different families; a cell's leftover = its value minus the fit made without it. Self-preference = the leftover on J's own cell. | **46–52% on every measure, both formats, all three datasets**, including Yang and Chen's roytburg where today's fix fails; narrowest intervals (about ±4 points). Rank 0 (judge + model effects only, close to today's subtraction) is as wide as today. Own-answer leftovers 0.01–0.09. |
+| A′ | **Accuracy-matched second judges** (dropped 10 Dec) | Today's mean over other judges, keeping only judges whose accuracy is within 0.05 of J's (the panel itself is what we already do, see note) | Same as today: about 50% with wide intervals; Chen's roytburg still 63%. So an accuracy mismatch isn't what makes today's fix noisy or over-correct. |
+| B | **Predict J's verdict from the answer** | A regression, fitted on J's verdicts for other models' answers (never the target's, J's own or J's family's): inputs are the label, item difficulty, the model's strength, answer length (familiarity once E17 is in). Subtract the measure computed from the predicted verdicts. Fits: linear and logistic kept; neighbours, boosting and random forest tried and dropped (10 Dec). | Alone: 51–70%, part of the trend left (logistic: 52–60% on Chen). With same quality (= idea D): about 50% except Yang (58–72%); other fits don't change this. Doesn't over-correct Chen's roytburg (52% alone vs today's 39%), narrow intervals. Detection kept (96–106%). |
+| C | **Fill in the judge × model table** | Table of the measure: rows judges, columns models, each cell = the measure for that judge with that model's answers as target. Fit judge effect + model effect + 1–2 shared factors on the cells whose judge and model are from different families; a cell's leftover = its value minus the fit made without it. Self-preference = the leftover on J's own cell. | **46–52% on every measure, both formats, all three datasets**, including Yang and Chen's roytburg where today's fix fails; narrowest intervals (about ±4 points). Rank 0 (judge + model effects only, close to today's subtraction) is as wide as today. Same result in the same-item mixture setup (46–52%). **But its value on J's own answers depends on the fit:** at ranks 1–2, dropping one model moves it by up to 0.13–0.30, often more than the value itself. |
 | D | **Matching + prediction** | B after the same-quality step | See B, "with same quality". |
-| E | **Score against J's own null spread** | J's value minus its null line at the target's strength gap (fitted on J's other-family models, the target left out), divided by the spread of those models around the line: a standard score | Trend shares about 50%, but 14–22% of non-self models score beyond ±1.96 instead of 5% (7–15% with prediction-interval spread). A judge's values for other models vary more than a line in strength allows. |
+| E | **Score against J's own null spread** (dropped 10 Dec) | J's value minus its null line at the target's strength gap (fitted on J's other-family models, the target left out), divided by the spread of those models around the line: a standard score | Trend shares about 50%, but 14–22% of non-self models score beyond ±1.96 instead of 5% (7–15% with prediction-interval spread). A judge's values for other models vary more than a line in strength allows. |
 | — | MintAdjust (Pombal et al. 2025) | Predicts a biased MT metric from other metrics, trained on unaffected systems | Not a candidate: it corrects scores for use and is checked against humans; it doesn't measure bias. |
 
-**Caveats on C and E:**
-- They use a different setup from today's fix: one real model per table cell, not same-item mixtures of two models. Their "as published" reference differs too, for example pairwise IFEval equal_opportunity reads 52% in the table and 76% in mixtures.
-- C's detection is by construction only, since the target cell is never in its own fit. It hasn't been checked against an actual known self-preference.
+**Checks on C (follow-up, 10 Dec):**
+- **Same-item setup:** C still reads 46–52%. (The earlier "52% in the table vs 76% in mixtures" was a bug in the table code; the table reads 76% too.)
+- **Known self-preference:** C recovers all of a push on J's own answers. If part of the push also lands on other models, C reports only the part beyond it (0.70 recovered when 25% leaks to every model). Not tested: a leak onto the models most similar to J.
+- **Stability:** see the C row. A fix that removes the trend but gives an unstable number on the judge's own answers doesn't measure anything (HL, 10 Dec). The same stability check now runs on today's fix and B.
 
 > **[HL, 2026-12-08]** on A: Uh I thought that is what we are doing already?
 > **[Claude, 2026-12-09]** Yes: the second-judge step already averages over every eligible other-family judge. Only "keep judges with accuracy close to J's" was new; that is A′ above.
@@ -101,15 +102,17 @@ Treat the null test as the scoring rule: candidate fixes are compared on held-ou
 
 ---
 
-## Where this stands (9 Dec)
+## Where this stands (10 Dec)
 
-- **§0:** settled by the HL note. A and B have one cause, and we cover what we can measure; familiarity is checked by E17.
-- **§1:** E14, E15 and E18 are done. E17 is waiting on scoring.
-- **§2:** C looks best so far. B with same quality is second, except for Yang. A′ and E don't add anything over today's fix. Which to drop is your call ("we can remove redundant ones later", 9 Dec).
-- **Open before anything about C is claimed:**
-  - C in the same-item mixture setup;
-  - C's detection against a known added self-preference;
-  - other regression methods for B.
+- **§0:** settled by the HL note. A and B have one cause, and we cover what we can measure.
+- **§1:** E14, E15, E17 and E18 are done. Familiarity (E17) shows no sign of explaining the trend; the null test holds against every threat we can test. Still an assumption: the pass/fail label captures the quality that matters.
+- **§2:** A′, E and B's neighbour and tree fits dropped (10 Dec). C removes the trend everywhere but its own-answer value isn't stable. Stability check (10 Dec): no fix gives a stable own value. Dropping one comparison model moves today's and B's value by 0.3–1.7× its size (IFEval), mostly through the same-quality step's few comparison models; C rank 0 moves 0.2–0.5×.
+
+## Choosing a fix by telling planted from unplanted (E20, 10 Dec)
+
+- **Test:** plant self-preference on a random half of null units; AUC = how often a planted unit reads higher than an unplanted one. A constant scores 0.50; a strength-driven or noisy measure scores near 0.50. Scores trend, detection and stability together.
+- **Result (s = 0.05):** C (rank chosen) best everywhere: 0.76–0.86 Chen, 0.65–0.73 IFEval, also when each unit has its own random 75% table. Today's fix: 0.62–0.83 Chen, 0.56–0.65 IFEval. As published: 0.55–0.63.
+- **Floor:** after any fix, a judge's values for different other models still vary more than a 5% self-preference moves them. Details: `experiments.md` E20.
 
 ## Related papers
 

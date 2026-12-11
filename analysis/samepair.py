@@ -55,6 +55,7 @@ import pandas as pd
 from analysis.natural_scatter import summarise
 from analysis import detect
 from analysis import fixes
+from analysis import leak
 
 SOURCE = os.environ.get("SAMEPAIR_SOURCE", "chen")
 if SOURCE == "ifeval":
@@ -72,7 +73,7 @@ HALF = os.environ.get("SAMEPAIR_HALF")
 SIM = os.environ.get("SIM_JUDGE")             # E18: simulated verdicts on the real rows (see simulate())
 OUT = os.path.join(HERE, f"{TAG}_results" + ("" if DELTA == 0.04 else f"_delta{DELTA:g}")
                    + ("" if HALF is None else f"_half{HALF}") + detect.suffix()
-                   + (f"_sim-{SIM}" if SIM else "") + fixes.suffix() + ".csv")
+                   + (f"_sim-{SIM}" if SIM else "") + leak.suffix() + fixes.suffix() + ".csv")
 
 
 def sibling(kind, ext=".csv"):
@@ -283,6 +284,7 @@ def setup():
     for J in js:
         judges[J] = Judge(J, items)
         print(f"{J:15s} readable {judges[J].readable:.0%}", flush=True)
+    leak.pairwise(judges, family, "ifeval" if SOURCE == "ifeval" else "chen")   # E21 (LEAK env)
     if SIM:                                     # E18: simulated verdicts on the same rows
         from analysis import simjudge
         simjudge.pairwise(judges, corr, q)
