@@ -34,21 +34,21 @@ overrides (account). `source infer/env.sh` before anything. Details: `infer/READ
 - **Narval**: 4× A100 40 GB; no internet on compute nodes; 70B/72B models don't fit (stay on Vulcan).
 - Don't run the same job on both clusters (two output files to merge). Sync outputs back to Vulcan.
 
-## Findings so far (details: `docs/paper.md`; Findings Audit dashboard, data/pages/audit.html)
+## Findings so far (details: `docs/paper.md`; status page, data/pages/status_page.html)
 - Null test (judge wrote none of the outputs, true value 0): every pairwise and rubric measure trends with
   target strength (stronger target reads higher in 70–85% of same-problem comparisons), Roytburg's included.
 - Pairwise vs rubric on the same judges, models and prompts (N1, IFEval): both fail the same way (70–76%), both
   steps fix both (47–54%), detection kept; the pairwise second-judge over-correction is specific to Chen's data.
-- Fixes: same-quality comparison models (DELTA 0.04) and subtracting an other-family second judge.
-  Rubric: both steps ≈ 50% at any delta. Pairwise: same quality alone ≈ 50% (not Yang); adding the second
-  judge over-corrects as delta grows. Detection of a known self-preference is kept.
+- Removing the trend isn't enough (a constant has no trend). Fixes are scored by telling a judge with added
+  self-preference from one without (AUC, E20/E22). C (fill in the judge × model table) is best everywhere; same
+  quality + second judge is close to C only on Chen's data.
 - Fixes are not new (Roytburg App. I; Play Favorites); the contribution is the known-zero test of every measure.
 
-## Status (update when it changes) — 2026-12-11
+## Status (update when it changes) — 2026-12-14
 | Item | State | Next |
 |---|---|---|
-| E14, E15, E17–E22 (E20: planted vs unplanted AUC, C best; E21: spread to similar models cuts every measure alike; E22: AUC from 0.02 to 1) | done 7–11 Dec | user to decide: rewrite `docs/paper.md` around E14–E22 |
+| E14, E15, E17–E22 (E20: planted vs unplanted AUC, C best; E21: spread to similar models cuts every measure alike; E22: AUC from 0.02 to 1) | done 7–11 Dec | — |
 | E8 (Chen full set), E9 (pairwise IFEval), E12 (band search, 0.04), E13 (N1) | done | — |
-| Docs: `docs/paper.md`, `docs/experiments.md`, `docs/build.py` | written 3 Dec | keep in sync as results change |
-| Findings Audit dashboard | updated 2 Dec; overlaps `docs/paper.md` | user to decide: keep, shrink to status, or retire |
+| Docs: `docs/paper.md`, `docs/experiments.md`, `docs/build.py` | paper rewritten around E14–E22 on 14 Dec (C as the fix, E22 curve generated as table `curve`) | user to read; literature check before claiming C |
+| Status page (was the Findings Audit dashboard; source `data/pages/status_page.html`, old one in `audit_v65_backup.html`) | shrunk to status 14 Dec (the user) | update when the status changes |
 | N2 (edit answers), N4 (smallest catchable self-preference), over-correction diagnosis | declined by the user, 7 Dec | don't propose again unless asked |

@@ -166,7 +166,27 @@ def t_band():
             "HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity, Yang (answer).")
 
 
-TABLES = {"e8": t_e8, "rb4": t_rb4, "healthbench": t_healthbench, "n1": t_n1, "n1_other": t_n1_other, "band": t_band}
+CURVE_FIXES = [("as published", "As published"), ("second judge", "Second judge"), ("both (band 0.04)", "Today: both"),
+               ("B both (band 0.04)", "B with same quality"), ("C rank chosen", "C (rank chosen)")]
+
+
+def t_curve():
+    """E22: AUC (planted vs unplanted) over the size of added self-preference, median over measures."""
+    d = pd.read_csv(f"{RESULTS}/recovery_curve.csv")
+    d = d.groupby(["data", "config", "size"]).AUC.median().reset_index()
+    sizes = sorted(d["size"].unique())
+    rows = []
+    for data in ["Chen (E8)", "IFEval pairwise (E9)", "IFEval rubric"]:
+        for c, name in CURVE_FIXES:
+            g = d[(d.data == data) & (d.config == c)].set_index("size").AUC
+            if g.empty:
+                continue
+            rows.append({"Data": data, "Version": name, **{f"{s:g}": f"{g.get(s, np.nan):.2f}" for s in sizes}})
+    return (md(pd.DataFrame(rows)) + "\n\nAUC = chance that a judge given added self-preference of that size reads higher "
+            "than one without (0.50 = coin flip); median over measures. Source: `results/analysis/recovery_curve.csv`.")
+
+
+TABLES = {"e8": t_e8, "rb4": t_rb4, "healthbench": t_healthbench, "n1": t_n1, "n1_other": t_n1_other, "band": t_band, "curve": t_curve}
 
 
 # ---------- build ----------
