@@ -43,9 +43,9 @@ def fam_fn(kind, stem):
     return family
 
 
-def files(kind, stem, leak=""):
+def files(kind, stem, leak="", detect=""):
     """(path, delta, fix) for every unit file of this dataset: today's fix at each band, B at each band."""
-    pat = (rf"^{stem}_units" if kind == "pw" else rf"^{stem}") + r"(_delta([\d.]+))?" + re.escape(leak) \
+    pat = (rf"^{stem}_units" if kind == "pw" else rf"^{stem}") + r"(_delta([\d.]+))?" + re.escape(detect) + re.escape(leak) \
         + r"(_fix-(B(-logistic)?))?\.csv$"
     out = []
     for f in sorted(os.listdir(RESULTS)):
@@ -66,11 +66,11 @@ def load_units(kind, stem, path, form_size=None):
     return d.groupby(["judge", "T", "set", "measure"], as_index=False)[["value", "response"]].mean()
 
 
-def configs(kind, stem, leak=""):
+def configs(kind, stem, leak="", detect=""):
     """Long frame: config, measure, judge, T, value, response."""
     fam = fam_fn(kind, stem)
     rows = []
-    for path, delta, fix in files(kind, stem, leak):
+    for path, delta, fix in files(kind, stem, leak, detect):
         u = load_units(kind, stem, path)
         for s, g in u.groupby("set"):
             if fix != "today" and s in ("as published", "same quality"):
@@ -81,7 +81,7 @@ def configs(kind, stem, leak=""):
             label = f"{name}{s}" + (f" (band {delta:g})" if s in ("same quality", "both") else "")
             rows.append(g.assign(config=label.replace("second judge", "alone") if fix != "today" else label))
     # C: residuals of the judge x model table; response = the cell's as-published response
-    tf = ("rubric_ifeval" if kind == "rb" else stem) + leak
+    tf = ("rubric_ifeval" + detect if kind == "rb" else stem + detect) + leak
     C = pd.read_csv(os.path.join(RESULTS, f"table_fill_{tf}_C.csv"))
     T = pd.read_csv(os.path.join(RESULTS, f"table_fill_{tf}_table.csv"))
     C = C.merge(T[["group", "judge", "model", "measure", "response"]], on=["group", "judge", "model", "measure"])
@@ -90,7 +90,7 @@ def configs(kind, stem, leak=""):
     C = C.groupby(["rank", "judge", "model", "measure"], as_index=False)[["resid", "response"]].mean()
     for r, g in C.groupby("rank"):
         rows.append(g.rename(columns={"model": "T", "resid": "value"}).assign(config=f"C rank {r}", set="C"))
-    sub = None if leak else c_subsets(kind, tf, T, fam)
+    sub = None if (leak or detect) else c_subsets(kind, tf, T, fam)
     if sub is not None:                                    # a random table per unit (different studies)
         rng = np.random.default_rng(1)
         for r, g in sub.groupby("rank"):

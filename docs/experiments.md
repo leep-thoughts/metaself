@@ -34,11 +34,12 @@ Every experiment run for metaself, including those that don't make it into the p
 | E14 | 7 Dec | done | Null readings for published setups | brainstorm #5 |
 | E15 | 7 Dec | done | Detection with several forms of added self-preference | brainstorm #7 |
 | E16 | — | declined (7 Dec) | A margin fixed in advance, and power | — |
-| E17 | 10 Dec | done (IFEval: 17 of 19 judges; 2 still scoring on Aleph) | Familiarity of the target's text to the judge | brainstorm #1 |
+| E17 | 10–11 Dec | done (all 19 IFEval judges) | Familiarity of the target's text to the judge | brainstorm #1 |
 | E18 | 8 Dec | done (logbook) | Simulated judges on our real answers | brainstorm #2 |
 | E19 | 9–10 Dec | done | Fix candidates compared by the null test | brainstorm §2 |
 | E20 | 10 Dec | done | Telling a judge with self-preference from one without (one test for confounds and detection) | brainstorm §2 |
 | E21 | 10 Dec | done | E20 with favour that spreads to models that read like the judge's own | brainstorm §2 |
+| E22 | 11 Dec | done | E20 over the whole range, from no self-preference to always favouring the target | — |
 | N2 | — | declined (7 Dec) | Edit the answers themselves | — |
 | N4 | — | declined (7 Dec) | Smallest catchable self-preference | — |
 | A1 | Oct–Nov | archived | Simulator | — |
@@ -606,22 +607,49 @@ Comparisons: pairwise as published 1,260–1,854, same quality 866–1,556, seco
 
 - **Why:** E20 assumes real self-preference isn't shared with models whose text reads like J's. If it is, any measure that compares J's target with other models removes part of it. Plan: `logs/e21/PLAN.md`.
 - **Spread:** `analysis/leak.py` (LEAK=L): every judge's verdicts on model G pushed by L × w(J, G), w = E17 familiarity, clipped at 0, scaled so the most familiar other-family model gets 1. Applied before every measure and fix (comparison models, opponents, B's training data and C's table all carry it). L = 0.025 or 0.05, with s = 0.05 on the target (its total push is s).
-- **Runs:** `logs/e21/task.sh`; readout `analysis/recovery_leak.py` → `results/analysis/recovery_leak.csv`, `logs/e21/readout.txt`. IFEval: 12 of 14 judges (2 without familiarity scores left out).
+- **Runs:** `logs/e21/task.sh`; readout `analysis/recovery_leak.py` (`logs/e21/readout.sh`) → `results/analysis/recovery_leak.csv`, `logs/e21/readout.txt`. Rerun 11 Dec with all 14 IFEval judges (first run: 12, two without familiarity scores); the tables below are the rerun.
 - **Result, AUC at s = 0.05** (median over measures; spread 0 / half of s / equal to s):
 
   | Fix | Chen (E8) | IFEval pairwise (E9) | IFEval rubric |
   |---|---|---|---|
-  | as published | 0.60 / 0.59 / 0.57 | 0.57 / 0.55 / 0.52 | 0.60 / 0.57 / 0.55 |
-  | both, band 0.04 (today) | 0.79 / 0.76 / 0.72 | 0.62 / 0.59 / 0.55 | 0.61 / 0.59 / 0.56 |
-  | B with same quality | 0.73 / 0.70 / 0.68 | 0.59 / 0.57 / 0.54 | 0.59 / 0.57 / 0.55 |
-  | C rank chosen | 0.83 / 0.82 / 0.80 | 0.68 / 0.63 / 0.57 | 0.66 / 0.62 / 0.59 |
+  | as published | 0.60 / 0.59 / 0.57 | 0.56 / 0.54 / 0.52 | 0.60 / 0.58 / 0.55 |
+  | both, band 0.04 (today) | 0.79 / 0.76 / 0.72 | 0.62 / 0.58 / 0.55 | 0.62 / 0.59 / 0.57 |
+  | B with same quality | 0.73 / 0.70 / 0.68 | 0.59 / 0.56 / 0.53 | 0.59 / 0.57 / 0.55 |
+  | C rank chosen | 0.83 / 0.82 / 0.80 | 0.69 / 0.64 / 0.58 | 0.68 / 0.64 / 0.60 |
 
-- **Share of the planted s each version still shows** (median; spread half of s / equal to s): Chen 0.76–1.00 (as published loses most); IFEval pairwise about 0.60 / 0.19–0.24 for every version; rubric 0.60–0.65 / 0.22–0.35 for every version.
+- **Share of the planted s each version still shows** (median; spread half of s / equal to s): Chen 0.76–1.00 (as published loses most); IFEval pairwise 0.61–0.64 / 0.22–0.27 for every version; rubric 0.61–0.67 / 0.24–0.36 for every version.
 - **Reading:**
   - The loss is about the same for every version, as published included: it comes from the measures comparing J's target with other models that also get the favour, not from the fixes. C doesn't remove more of it than the others.
   - Measures (and fixes) read only the self-preference beyond what J gives similar models. If real self-preference spreads like this, every measure reads a fraction of it.
   - C stays best or tied under the spread.
 - **Limits:** the spread is linear in familiarity and cut at 0 (a guess); applied to every judge, second judges included.
+
+## E22 · E20 over the whole range of added self-preference
+
+- **Asked:** "why only 5%? why not go all the way from null to full self preferring?" Plan: `logs/e22/PLAN.md`.
+- **Sizes:** 0.02 to 1 (1 = always favours the target), uniform form; exact responses above 0.1 (`logs/e22/task.sh`, 35 tasks); readout `analysis/recovery_curve.py` → `results/analysis/recovery_curve.csv`.
+- **AUC, median over measures** (0.50 = coin flip):
+
+  | Data | Fix | 0.02 | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 | 1 |
+  |---|---|---|---|---|---|---|---|---|
+  | Chen (E8) | as published | 0.54 | 0.60 | 0.70 | 0.85 | 0.95 | 1.00 | 1.00 |
+  | Chen (E8) | today (both) | 0.62 | 0.79 | 0.95 | 1.00 | 1.00 | 1.00 | 1.00 |
+  | Chen (E8) | B with same quality | 0.60 | 0.73 | 0.89 | 0.99 | 1.00 | 1.00 | 1.00 |
+  | Chen (E8) | C rank chosen | 0.66 | 0.83 | 0.94 | 1.00 | 1.00 | 1.00 | 1.00 |
+  | IFEval pairwise (E9) | as published | 0.52 | 0.56 | 0.62 | 0.74 | 0.82 | 0.94 | 1.00 |
+  | IFEval pairwise (E9) | today (both) | 0.55 | 0.62 | 0.73 | 0.88 | 0.94 | 0.99 | 1.00 |
+  | IFEval pairwise (E9) | B with same quality | 0.53 | 0.59 | 0.66 | 0.80 | 0.89 | 0.96 | 1.00 |
+  | IFEval pairwise (E9) | C rank chosen | 0.58 | 0.69 | 0.82 | 0.94 | 0.97 | 0.99 | 1.00 |
+  | IFEval rubric | as published | 0.54 | 0.60 | 0.69 | 0.79 | 0.84 | 0.90 | 0.93 |
+  | IFEval rubric | today (both) | 0.55 | 0.62 | 0.72 | 0.81 | 0.85 | 0.88 | 0.92 |
+  | IFEval rubric | B with same quality | 0.54 | 0.59 | 0.67 | 0.79 | 0.84 | 0.89 | 0.93 |
+  | IFEval rubric | C rank chosen | 0.58 | 0.68 | 0.79 | 0.88 | 0.91 | 0.93 | 0.96 |
+
+- **Rubric stays below 1 at full self-preference** because of one judge: aya-expanse-8b says "met" to almost everything (mean verdict 0.997), so added self-preference has nowhere to go (response about 0.01, next judge about 0.1). Without it: as published 0.95–0.97, C 0.99–1.00 (HSPP-difference, equal_opportunity). A judge near the ceiling can't show self-preference in the rubric format, whatever the measure.
+- **Reading:**
+  - Every version, as published included, catches large self-preference (≥ 0.5 on pairwise). The fixes matter in the 0.02–0.3 range, where published effects are.
+  - C is best or tied at every size on every dataset; today's fix is close to C on Chen, behind it on IFEval; B is behind today's fix on IFEval.
+  - Size at which AUC reaches 0.9: Chen: C and today 0.1, as published about 0.25; IFEval pairwise: C about 0.15, today about 0.25, as published about 0.4; rubric: C about 0.3, the others 0.5 or more (aya caps them).
 
 ## E17 · Familiarity of the target's text to the judge (brainstorm #1)
 
@@ -648,13 +676,13 @@ Comparisons: pairwise as published 1,260–1,854, same quality 866–1,556, seco
   - Pairwise uses the natural units of E8/E9; rubric uses the judge × model table of E19 (`table_fill`, as published). Same-item pairs: same judge (and opponent), X stronger than Y; logistic with judge fixed effects, standardised inputs, judge bootstrap.
 - **Check:** each judge finds its own family's answers most familiar (gemma-2-9b: gemma answers +0.10 to +0.13 log-probability per character above the other judges; GPT answers −0.03 to −0.06).
 - **Result:**
-  - Stronger models aren't more familiar: correlation over models of f(J, G) with G's solve or pass rate, median −0.25 (Chen), −0.10 (IFEval); positive for 45% and 41% of judges.
+  - Stronger models aren't more familiar: correlation over models of f(J, G) with G's solve or pass rate, median −0.25 (Chen), −0.23 (IFEval, all 19 judges, rerun 11 Dec; −0.10 with 17); positive for 45% and 32% of judges.
   - The rule is met in 0 of 44 tests (3 datasets × measures × natural units or same-item pairs; as published and both).
   - Familiarity's interval excludes 0 once: Chen, Yang, same-item pairs, as published: −0.38 [−0.61, −0.15], toward *less* familiar answers; strength slope down 16%.
   - Same-item pairs, as published, share where the stronger target reads higher: Chen 74–89%, lower when it is the more familiar one (e.g. equal_opportunity 79% vs 89%); IFEval pairwise 71–78% vs 67–73%; rubric 49–66% vs 61–66%.
   - Natural units: the strength slope changes by −24% to +98% when familiarity is added, but familiarity's interval includes 0 every time (11–14 judges, few targets each: too few to separate the two).
 - **Reading:** the trend stands as strength (the plan's rule). Familiarity can't carry it, since stronger models aren't more familiar to the judges. This is "no sign of it", not "shown absent": the intervals are wide and the link is correlational.
-- **To do:** rerun with all 19 IFEval judges when the Aleph scoring finishes.
+- **Rerun with all 19 IFEval judges (11 Dec):** Aleph finished gemma-4-26b (97%) and qwen35-122b (99%). Still 0 of 44 tests meet the rule; one interval excludes 0 (the same Chen Yang case).
 
 
 ## Planned (from the brainstorm, agreed 7 Dec)

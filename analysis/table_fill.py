@@ -61,7 +61,8 @@ def rubric_table():
     print(f"{len(common)} prompts common to all models")
     from infer.ifeval_rubric import DATASET
     from analysis import leak
-    return pd.DataFrame(rows), pq.to_dict(), family, f"rubric_{DATASET}" + leak.suffix()
+    from analysis import detect
+    return pd.DataFrame(rows), pq.to_dict(), family, f"rubric_{DATASET}" + detect.suffix() + leak.suffix()
 
 
 def pairwise_table():
