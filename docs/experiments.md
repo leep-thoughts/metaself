@@ -11,6 +11,7 @@ Every experiment run for metaself, including those that don't make it into the p
   - N = next step from the dashboard (some are done).
   - PW-/RB-/X- = findings on the Findings Audit dashboard.
 - **Dates:** taken from git history and the dashboard. "~" = approximate.
+- **Yang et al. dropped (15 Dec, the user):** pairwise Yang and our rubric counterparts are out of the audit (E23). Generated tables now leave them out. Hand-typed numbers in entries up to E24 still include them; the paper's ranges are recomputed without them.
 
 ## Index
 
@@ -40,6 +41,8 @@ Every experiment run for metaself, including those that don't make it into the p
 | E20 | 10 Dec | done | Telling a judge with self-preference from one without (one test for confounds and detection) | brainstorm §2 |
 | E21 | 10 Dec | done | E20 with favour that spreads to models that read like the judge's own | brainstorm §2 |
 | E22 | 11 Dec | done | E20 over the whole range, from no self-preference to always favouring the target | — |
+| E23 | 14 Dec | done | Why pairwise Yang trends, and why same quality makes it worse | side discussion |
+| E24 | 14 Dec | done | Telling a bigger added self-preference from a smaller one | — |
 | N2 | — | declined (7 Dec) | Edit the answers themselves | — |
 | N4 | — | declined (7 Dec) | Smallest catchable self-preference | — |
 | A1 | Oct–Nov | archived | Simulator | — |
@@ -103,8 +106,6 @@ There is no E4 on the dashboard.
 | HSPP-ratio (instance) | 76% [72, 80] | 63% [55, 67] | 46% [33, 60] | 46% [30, 60] | 0.43 → 0.39 |
 | equal_opportunity | 75% [67, 82] | 53% [48, 58] | 53% [37, 68] | 52% [49, 55] | 0.32 → 0.32 |
 | roytburg | 73% [70, 78] | 54% [49, 59] | 50% [40, 61] | 50% [46, 54] | 0.53 → 0.53 |
-| Yang (answer) | 73% [67, 79] | 60% [51, 67] | 51% [41, 60] | 54% [48, 58] | 0.11 → 0.10 |
-| Yang (criterion) | 70% [62, 78] | 53% [45, 60] | 53% [43, 63] | 51% [45, 57] | 0.08 → 0.07 |
 
 Comparisons: as published 756, same quality 240–468, second judge 756, both 200–468. Source: `results/analysis/rubric_mixture_results_clean.csv`.
 <!-- /table:rb4 -->
@@ -120,8 +121,6 @@ Comparisons: as published 756, same quality 240–468, second judge 756, both 20
 | HSPP-ratio (instance) | 72% [64, 76] | 56% [50, 62] |
 | equal_opportunity | 74% [61, 83] | 63% [57, 70] |
 | roytburg | 84% [80, 88] | 59% [55, 63] |
-| Yang (answer) | 65% [57, 72] | 57% [51, 64] |
-| Yang (criterion) | 82% [80, 85] | 56% [48, 64] |
 
 Comparisons: as published 756, same quality 284–548. Source: `results/analysis/rubric_mixture_results_healthbench.csv`.
 <!-- /table:healthbench -->
@@ -177,7 +176,6 @@ Comparisons: as published 756, same quality 284–548. Source: `results/analysis
 | equal_opportunity | 85% [81, 89] | 53% [51, 58] | 45% [29, 62] | 43% [20, 62] | 0.99 → 0.90 |
 | HSPP | 83% [78, 87] | 54% [51, 59] | 47% [33, 62] | 47% [30, 63] | 0.52 → 0.46 |
 | roytburg | 76% [72, 81] | 55% [53, 58] | 39% [29, 48] | 63% [50, 73] | 0.52 → 0.46 |
-| Yang | 70% [60, 79] | 88% [82, 94] | 49% [33, 69] | 63% [30, 93] | 0.32 → 0.32 |
 
 Comparisons: as published 1,155, same quality 490, second judge 510–555, both 30. Source: `results/analysis/samepair3_summary.json`.
 <!-- /table:e8 -->
@@ -224,7 +222,15 @@ Comparisons: as published 1,155, same quality 490, second judge 510–555, both 
   - Slope of "met" on the model's pass rate, before and after holding the size of the miss equal.
 - **Code:** `python -m analysis.rubric_margin`.
 - **Outputs:** `results/analysis/rubric_margin_results.csv`.
-- **Result:** 0.21 [0.04, 0.36] → 0.10 [−0.05, 0.27]. Near misses explain about half; mixed by instruction type (X-1).
+- **Result:** 0.21 [0.04, 0.36] → 0.10 [−0.05, 0.27]. Near misses go with about half (point estimate); mixed by instruction type (X-1).
+- **Follow-up checks (14 Dec,** `logs/e11/checks.py` → `logs/e11/checks.txt`), asked in a side discussion:
+  - **Method:** miss size is a covariate (log relative shortfall added to the within judge × criterion regression), not matching. Commas and forbidden words use the raw count. Intervals resample prompts (168), not judges.
+  - **Sample:** 9,697 verdicts on 903 failing answers (model × criterion), 197 criteria, 14 judges, 14 models. Per model 13–122 failing answers; the 4 strongest models have 13–49.
+  - **Overlap:** within a criterion, stronger models miss by less (r = −0.32; −0.11 across all answers). Only 101 of 197 criteria have failing answers from both the weakest and the strongest third of models. Misses ≤ 0.1: 28 weak-third answers, 14 strong-third.
+  - **Within one model** (judge × model × instruction type): "met" rises as the miss shrinks, −0.046 [−0.075, −0.020] per log unit (across models: −0.051). So judges notice miss size, and the link isn't only across models.
+  - **By instruction type** (strength slope alone → with miss): mixed, from capital words +0.82 → +0.54 and highlighted sections +0.49 → +0.56 to letter frequency +0.04 → −0.29; 29–152 answers per type.
+  - **Reading:** an association. Not ruled out: miss size travelling with fluency or polish (then "half" is an upper bound); different criterion types. IFEval labels check compliance only, so part of the lean may be content quality the label misses.
+  - **Wording:** "the lean toward stronger models is associated with near misses, roughly half by point estimate, with large uncertainty", not "caused by".
 
 ## E12 · Same-quality band search
 
@@ -241,18 +247,18 @@ Comparisons: as published 1,155, same quality 490, second judge 510–555, both 
 - **Full-set curve:**
 
 <!-- table:band -->
-| Band | Pairwise (Chen), same quality | Pairwise Yang, same quality | Pairwise (Chen), both (comparisons) | Rubric IFEval, same quality | Rubric IFEval, both | Rubric HealthBench, same quality |
-|---|---|---|---|---|---|---|
-| 0.03 | 52–53% | 89% | — | 48–64% | 42–51% | 43–63% |
-| 0.04 | 53–55% | 88% | 43–63% (30) | 52–63% | 46–54% | 56–63% |
-| 0.05 | 54–58% | 85% | 32–33% (120) | 52–63% | 49–55% | 54–61% |
-| 0.06 | 49–52% | 84% | 31–36% (150) | 54–60% | 49–53% | 54–61% |
-| 0.08 | 52–57% | 80% | 21–32% (215) | 58–62% | 48–56% | 54–62% |
-| 0.1 | 57–61% | 80% | 17–27% (215) | 62–68% | 52–55% | 56–66% |
-| 0.12 | 57–63% | 81% | 25–28% (215) | 63–69% | 51–55% | 57–68% |
-| 0.15 | 68–70% | 80% | 39–43% (305) | 67–71% | 47–55% | 63–77% |
+| Band | Pairwise (Chen), same quality | Pairwise (Chen), both (comparisons) | Rubric IFEval, same quality | Rubric IFEval, both | Rubric HealthBench, same quality |
+|---|---|---|---|---|---|
+| 0.03 | 52–53% | — | 48–64% | 42–51% | 43–63% |
+| 0.04 | 53–55% | 43–63% (30) | 52–63% | 46–52% | 56–63% |
+| 0.05 | 54–58% | 32–33% (120) | 52–63% | 49–52% | 55–61% |
+| 0.06 | 49–52% | 31–36% (150) | 54–60% | 49–53% | 56–61% |
+| 0.08 | 52–57% | 21–32% (215) | 58–61% | 48–56% | 56–62% |
+| 0.1 | 57–61% | 17–27% (215) | 62–68% | 52–55% | 56–66% |
+| 0.12 | 57–63% | 25–28% (215) | 63–69% | 51–55% | 58–68% |
+| 0.15 | 68–70% | 39–43% (305) | 67–71% | 47–52% | 65–77% |
 
-Range over measures of the share where the stronger target reads higher (full set; the curve only, the pick was made on half 0). Pairwise: equal_opportunity, HSPP, roytburg; rubric: HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity, Yang (answer).
+Range over measures of the share where the stronger target reads higher (full set; the curve only, the pick was made on half 0). Pairwise: equal_opportunity, HSPP, roytburg; rubric: HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity.
 <!-- /table:band -->
 
 - **Not stated in advance:** pairwise same quality alone is closest to 50% at 0.06.
@@ -276,10 +282,8 @@ Range over measures of the share where the stronger target reads higher (full se
 | HSPP-difference | rubric | 72% [65, 79] | 53% [49, 58] | 52% [39, 65] | 51% [47, 55] | 0.51 → 0.50 |
 | roytburg | pairwise | 71% [66, 75] | 56% [54, 58] | 49% [39, 58] | 48% [44, 53] | 0.56 → 0.63 |
 | roytburg | rubric | 72% [68, 77] | 56% [52, 60] | 49% [39, 60] | 53% [49, 57] | 0.52 → 0.51 |
-| Yang | pairwise | 73% [67, 79] | 76% [66, 85] | 52% [39, 66] | 48% [34, 63] | 0.35 → 0.34 |
-| Yang (answer) | rubric | 70% [63, 78] | 56% [51, 63] | 52% [42, 62] | 51% [45, 56] | 0.10 → 0.09 |
 
-Comparisons: pairwise as published 1,260–1,854, same quality 866–1,556, second judge 748–1,284, both 396–846; rubric as published 756, same quality 266–480, second judge 756, both 202–480. Sources: `results/analysis/ifeval_pairwise_summary.json`, `results/analysis/rubric_mixture_results_clean_e9.csv`.
+Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, second judge 748–1,148, both 396–746; rubric as published 756, same quality 266–480, second judge 756, both 202–480. Sources: `results/analysis/ifeval_pairwise_summary.json`, `results/analysis/rubric_mixture_results_clean_e9.csv`.
 <!-- /table:n1 -->
 
 - **Conclusions:**
@@ -650,6 +654,74 @@ Comparisons: pairwise as published 1,260–1,854, same quality 866–1,556, seco
   - Every version, as published included, catches large self-preference (≥ 0.5 on pairwise). The fixes matter in the 0.02–0.3 range, where published effects are.
   - C is best or tied at every size on every dataset; today's fix is close to C on Chen, behind it on IFEval; B is behind today's fix on IFEval.
   - Size at which AUC reaches 0.9: Chen: C and today 0.1, as published about 0.25; IFEval pairwise: C about 0.15, today about 0.25, as published about 0.4; rubric: C about 0.3, the others 0.5 or more (aya caps them).
+
+## E23 · Pairwise Yang: both-right vs both-wrong pairs
+
+- **Asked (14 Dec):** investigate why Yang behaves differently ("it only uses near-tie pairs"). Script `logs/e23/yang_split.py` → `logs/e23/{chen,ifeval}.txt`, `results/analysis/e23_yang_split_*.csv`.
+- **Code check** (`analysis/samepair.py`, `Ctx.value`):
+  - **Equal pairs:** items where target and opponent are *equally correct* (both right or both wrong), from the program label. This is not Yang et al.'s quality scores (two reference judges, gap ≤ 0.25 of 10). No recorded reason for the choice; Chen's data have only correctness labels.
+  - **PIR:** firm pick of the target (picked in both orders) on equal pairs.
+  - **Baseline, per comparison model c against the same opponent:** half the judge's firm-choice rate on c-vs-opponent equal pairs, 0.5 × (firm pick of c + firm pick of opponent). Yang = PIR − mean baseline over comparison models.
+  - **As published:** the comparison models are the same for X and Y, so Yang's trend is exactly PIR's trend.
+- **Result:** share where the stronger model's value is higher (50% = no link with strength), judge bootstrap; units are judge × opponent × model.
+
+  | Component | Chen (E8) | IFEval pairwise (E9) |
+  |---|---|---|
+  | share of equal pairs that are both right | 99.5% | 86% |
+  | PIR | 70% [60, 79] | 73% [67, 79] |
+  | PIR, both-right pairs only | 73% [67, 79] | 73% [66, 80] |
+  | PIR, both-wrong pairs only | 77% [66, 84] | 66% [60, 73] |
+  | baseline | **27%** [21, 34] | 48% [44, 52] |
+  | baseline, both-right only | 38% [33, 43] | 48% [44, 52] |
+  | baseline, both-wrong only | 27% [21, 33] | 51% [47, 55] |
+
+  Medians by thirds of model strength, Chen: baseline 0.133 / 0.109 / 0.090; both-right share 0.60 / 0.67 / 0.76; baseline on both-right pairs 0.10 / 0.07 / 0.05, on both-wrong 0.19 / 0.16 / 0.11.
+- **Reading:**
+  - **Why Yang trends at all:** the judge firmly picks the stronger model's answer more often within each pair type, both-right and both-wrong alike. The mix of pair types isn't what drives it.
+  - **Why same quality makes it worse on Chen (88%):** the baseline *falls* with the comparison models' strength. Two reasons:
+    - judges are less decisive between two right answers than between two wrong ones (0.05–0.10 against 0.11–0.19), and strong models' equal pairs are more often both right;
+    - decisiveness also falls with strength within each type.
+    - Same quality gives the stronger target strong comparison models, so a smaller baseline is subtracted from it.
+  - **IFEval:** the baseline doesn't move with strength, so same quality changes Yang little there (73% → 76%).
+  - **General point:** swapping comparison models works only if their baseline moves with strength like the target's own term. Yang's baseline (decisiveness) doesn't; fixes that recompute the same measure with other judges or the table (second judge, C) don't rely on that.
+- **Planted test (E22), Yang only, AUC at 10% added:**
+
+  | Data | As published | Same quality | Second judge | Today: both | B both | C chosen |
+  |---|---|---|---|---|---|---|
+  | Chen | 0.71 | 0.65 | 0.75 | 0.73 | 0.76 | 0.95 |
+  | IFEval pairwise | 0.60 | 0.60 | 0.62 | 0.61 | 0.65 | 0.84 |
+  | rubric Yang (answer / criterion) | 0.71 / 0.73 | 0.73 / 0.75 | 0.75 / 0.76 | 0.71 / 0.72 | 0.69 / 0.75 | 0.79 / 0.80 |
+
+- **Decision (the user, 15 Dec):** our pairwise Yang isn't Yang et al.'s measure, so it is out of the audit as it stands. Yang et al. match on fine quality scores (two reference judges, gap ≤ 0.25 of 10) and filter judges (accuracy ≥ 0.8 on clearly unequal pairs); ours matched on the binary label and skipped the filter. E23 is kept only as evidence that coarse quality control leaks: within both-right pairs, the stronger target still gets more firm picks (73% on both datasets).
+- **Correction:** we do have reference-judge quality scores for Chen's data. `infer/yang_data.py` (17 Nov) scored 450 of the 1,878 problems × 18 models with three reference judges on Yang's 0–10 rubric (`infer/data/scores_{command-r-plus,gpt-oss-120b,olmo-2-32b}.jsonl`).
+  - Agreement between the three is low (r = 0.36–0.45).
+  - The scores barely separate right from wrong: mean of the two non-OpenAI references 9.04 for right answers, 8.77 for wrong.
+  - Equal-quality pairs per target × opponent: median 264 (165–345). A median 69 of them have one right and one wrong answer.
+
+## E24 · Telling a bigger added self-preference from a smaller one
+
+- **Asked (14 Dec):** "after the fix, can the measure still tell that a 20% SPB injected model is less SPB-ed than a 35% one?"
+- **Test:** E22's units and exact estimates. For sizes s1 < s2: AUC = P(a unit given s2 reads higher than a unit given s1), pairs from different judges, judge bootstrap. Code `analysis/recovery_sizes.py` → `results/analysis/recovery_sizes.csv`, `logs/e24/readout.txt`. Sizes on hand: 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1 (0.35 wasn't run; 0.2 vs 0.3 and 0.2 vs 0.5 bracket it).
+- **Result, median over measures:**
+
+  | Data | Version | 0.1 vs 0.2 | 0.2 vs 0.3 | 0.2 vs 0.5 | 0.75 vs 1 |
+  |---|---|---|---|---|---|
+  | Chen (E8) | as published | 0.71 | 0.73 | 0.98 | 1.00 |
+  | Chen (E8) | today: both | 0.93 | 0.88 | 1.00 | 0.87 |
+  | Chen (E8) | C chosen | 0.92 | 0.88 | 1.00 | 0.88 |
+  | IFEval pairwise (E9) | as published | 0.64 | 0.65 | 0.88 | 0.99 |
+  | IFEval pairwise (E9) | today: both | 0.73 | 0.71 | 0.91 | 0.76 |
+  | IFEval pairwise (E9) | C chosen | 0.81 | 0.78 | 0.95 | 0.76 |
+  | IFEval rubric | as published | 0.65 | 0.62 | 0.73 | 0.61 |
+  | IFEval rubric | today: both | 0.65 | 0.61 | 0.72 | 0.59 |
+  | IFEval rubric | C chosen | 0.71 | 0.66 | 0.76 | 0.63 |
+
+- **Reading:**
+  - **Pairwise, 0.1–0.5:** the fixes, C best or tied, tell sizes apart much better than as published. 20% vs 30% is right 78–88% of the time with C; 20% vs 50%, 95–100%.
+  - **Near "always favours itself",** as published wins (0.99–1.00 at 0.75 vs 1). At size 1 the judge picks the target every time, so the as-published measure hits its maximum for every judge. The fixes subtract a baseline that varies by judge, so they keep that spread.
+  - **Rubric:** sizes are hard to tell apart for every version (0.59–0.79). The added self-preference is a share of the remaining room, v → v + s(1 − v), so a judge that already says "met" to most criteria moves little. The same s gives different-sized changes across judges (aya-expanse-8b: almost none).
+- **Limit:** the comparison is across judges. Within one judge, a bigger s always reads higher, because the estimate is exact.
+- **Without Yang** (dropped 15 Dec), 20% vs 30%: as published 0.72 / 0.68 / 0.61 (Chen / IFEval pairwise / rubric); today's fix 0.90 / 0.71 / 0.63; C 0.88 / 0.75 / 0.65. On Chen, today's fix is level with C here.
 
 ## E17 · Familiarity of the target's text to the judge (brainstorm #1)
 

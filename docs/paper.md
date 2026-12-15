@@ -21,16 +21,16 @@ The full record of experiments, including ones that don't make it in, is [`exper
 
 ## Abstract (draft)
 
-LLM judges are widely reported to prefer their own outputs, and several measures have been proposed to quantify this self-preference. Each measure handles "the judge's own answers may simply be better" in its own way. None has been checked where the true answer is known.
+LLM judges are widely reported to prefer their own outputs, and several measures have been proposed to quantify this self-preference. Each measure handles "the judge's own answers may simply be better" in its own way. A few have been checked against a null baseline, but none have been compared head to head where the true self-preference is known, both at zero and at added sizes.
 
 We run a null test: the judge wrote none of the answers, and another model's answers take the "own" role, so the true self-preference is 0.
 
 **What we find:**
-- **Every published measure fails the null test.** Pairwise and rubric measures alike read higher when the stand-in model is stronger: on identical items, the stronger of two stand-ins reads higher in 70–85% of comparisons (50% = no trend). This includes Roytburg et al.'s measure, which was designed to remove exactly this.
+- **Every published measure fails the null test.** Pairwise and rubric measures alike read higher when the stand-in model is stronger: on identical items, the stronger of two stand-ins reads higher in 71–85% of comparisons (50% = no trend). This includes Roytburg et al.'s measure, which was designed to remove exactly this.
 - **Not because of familiarity.** The trend is not explained by how much the stand-in's text reads like the judge's own.
-- **Published numbers are largely what a judge with no self-preference would report.** For pairwise self-judging setups, most of the reported value matches the prediction for a judge with no self-preference at the same strength gap.
+- **Published numbers:** for most pairwise judges, the published number is about what the strength gap alone would give. A minority of judges show more than that.
 - **Removing the trend is not enough.** We score each version by how well it tells a judge given a known self-preference from one without.
-  - Published measures do this poorly at the sizes published effects have. At 10% added self-preference they get it right 62–70% of the time (50% = coin flip).
+  - Published measures do this poorly at the sizes published effects have. At 10% added self-preference they get it right 65–68% of the time (50% = coin flip).
   - Fitting each judge's scores for other models and subtracting the fit (filling in the judge × model table) does best on every dataset: 79–94% at 10%.
   - Prior work's steps (same-quality comparison models plus a second judge) come close to that on Chen's data, less so on IFEval.
 - **What no measure can remove:**
@@ -54,13 +54,17 @@ We run a null test: the judge wrote none of the answers, and another model's ans
   - Chen et al.'s HSPP;
   - equal opportunity (Wataoka et al.);
   - Roytburg et al.'s comparison with other models that had the same outcome on the same item;
-  - Yang et al.'s equal-quality pairs minus the same rate for two other models.
+  - Yang et al.'s equal-quality pairs minus the same rate for two other models (not tested here; §3).
 - **Rubric measures:** Pombal et al.'s HSPP ratio (criterion and answer level).
 - **The concern:** each measure fixes some part of correctness and reads what remains as self-preference (§3).
 
 **¶3 The gap**
 - Measures are justified by argument, or checked only on average. For example, Roytburg et al. compare win rates with those of their comparison models (r = 0.85).
-- No measure has been checked where the truth is known.
+- Checks against a null exist, but they are not calibration:
+  - Roytburg et al. build a baseline where self-preference is impossible by design and rerun 4 published pipelines with it.
+  - Awuni et al. use a placebo with shuffled family labels.
+  - Yang et al. subtract a null rate.
+- No one has calibrated several published estimators head to head on tables where the true value is known, at zero and at added sizes.
 - Roytburg et al. ask for control of model strength and for rubric settings (their limitations section). Both are what we test.
 
 **¶4 Approach**
@@ -71,12 +75,14 @@ We run a null test: the judge wrote none of the answers, and another model's ans
 
 **¶5 Findings**
 - **Every measure trends with the stand-in's strength:**
-  - pairwise on Chen's data: 70–85% (E8);
-  - pairwise and rubric on IFEval: 70–76% (E13).
+  - pairwise on Chen's data: 76–85% (E8);
+  - pairwise and rubric on IFEval: 71–76% (E13).
 - **HSPP also fails the existence check.** Its null value is about 0.48, a floor set by the judge's accuracy (E8, PW-2).
-- **Published setups (E14):** on pairwise data, the value a measure reports on a judge's own answers is mostly what it would report for a judge with no self-preference at the same strength gap. On IFEval rubric that holds for about half.
-- **Why:** with the correctness label held fixed, judges still favour stronger models' answers.
-  - About half of this comes from near misses (E11).
+- **Published setups (E14):**
+  - Pairwise: for most judges, the published number is about what the strength gap alone would give; a minority of judges show more than that.
+  - IFEval rubric: the gap accounts for about half.
+- **Why:** the label misses quality differences that judges respond to, and the measures report them as self-preference. With the label held fixed, judges still favour stronger models' answers. In the null test that is still a confound of the measure, because the true value is 0.
+  - The lean is associated with near misses: roughly half by point estimate, with large uncertainty (E11). Association, not cause.
   - Familiarity doesn't carry it: stronger models' text isn't more familiar to the judges (E17).
   - A simulated judge with only this lean reproduces the real pattern (E18).
 - **Fix (E19, E20, E22):**
@@ -89,11 +95,20 @@ We run a null test: the judge wrote none of the answers, and another model's ans
 
 **¶6 Contributions**
 1. **Protocol:** a null-test protocol, with a same-item design, for checking any self-preference measure in pairwise and rubric formats.
-2. **Audit:** 4 pairwise and 8 rubric measures checked. All fail the trend check, and HSPP also fails the existence check. For published-style setups, an estimate of how much of a reported value a judge with no self-preference would also show.
-3. **Diagnosis:** judges favour stronger models beyond what the correctness label explains. This is not explained by familiarity.
-4. **A scoring rule for fixes:** can the measure tell a judge given self-preference from one without, across sizes from 2% to always? By that rule, filling in the judge × model table is the best fix we tested. The two steps from prior work (Roytburg et al. App. I; Play Favorites) are not new; we score them.
+2. **Audit:** 3 pairwise and 6 rubric measures checked. All fail the trend check, and HSPP also fails the existence check. For published-style setups, an estimate of how much of a reported value a judge with no self-preference would also show.
+3. **Diagnosis:** the correctness label misses quality differences that judges respond to, and the measures report them as self-preference. This is not explained by familiarity.
+4. **Head-to-head calibration, and a new measure:**
+   - **Calibration:** several published self-preference estimators and their fixes, compared head to head on tables where the true self-preference is known. It is 0 in the null test, and we add sizes from 2% to always.
+   - **Scoring rule:** can the measure tell a judge given self-preference from one without? By that rule, filling in the judge × model table (C) is the best version we tested.
+   - **C is a new self-preference measure, not a new estimator.** It joins two lines of work:
+     - at rank 0 it is the self-enhancement index of the social relations model (Kwan et al. 2004, 2008);
+     - with the own cell held out of a low-rank fit, it is the matrix-completion treatment-effect estimator (Athey et al. 2021; Xu 2017), with the diagonal as the treated cells.
+   - **Not ours:**
+     - the two steps from prior work (Roytburg et al. App. I; Play Favorites);
+     - checking self-preference measures against a null (Roytburg et al. 2026; Awuni et al. 2026);
+     - rerunning published pipelines with a baseline (Roytburg et al. 2026).
 
-> **[Claude, 2026-12-14]** Should ¶6 claim C as ours? Table fill with judge and model effects is standard (it is close to Play Favorites' regression); what is ours is scoring it against the alternatives. Worth a literature check before claiming.
+> **[Claude, 2026-12-14]** Prior-art check redone with full web access (`docs/literature.md`, "Prior art for the table fill (C)"). No LLM-judge paper holds the own cell out of a low-rank fit. No paper recovers an injected self-preference. Read Kwan et al. 2004 directly before citing its appendix.
 
 ---
 
@@ -107,7 +122,30 @@ We run a null test: the judge wrote none of the answers, and another model's ans
 - **Rubric measures:** Pombal et al. 2026: HSPP ratio, at rubric level (their Eq. 1 with Eq. 4) and instance level (Eq. 1 with Eq. 3).
 - **Closest to our fixes:**
   - Roytburg et al. App. I: keep the 2 comparison models closest in accuracy ("directionally consistent", wider intervals). This is our same-quality step.
-  - Play Favorites (Spiliopoulou et al. 2025): regress the judge's score on a reference score, with own and family terms; another family's judges serve as the reference. This is close to our second-judge step, and to C at rank 0.
+  - Play Favorites (Spiliopoulou et al. 2025): regress the judge's score on a human reference score, with judge, self and family terms fitted on all cells. This is close to our second-judge step, and to C at rank 0.
+- **Checks of self-preference measures:**
+  - Roytburg et al. 2026 (ICML):
+    - a baseline built from an outcome-matched answer by another model, where self-preference is impossible by design;
+    - they rerun 4 published pipelines with and without it (Chen et al. 2025a, 2025b; Panickssery et al. 2024; Mahbub & Feng 2025).
+    - This is a null baseline, not a known-truth calibration.
+  - Awuni et al. 2026 (Who Judges Matters):
+    - a double-centred judge × candidate model at the family level. Their estimator is own-family support minus the support other judge families give the same answers: the second-judge step at family level; it equals C at rank 0 only when judges have no overall offset (in their design each judge's support sums to a fixed total);
+    - a prompt-level permutation null and a placebo with shuffled family labels;
+    - they show the usual row-wise statistic tracks model ability (r = 0.95).
+  - Yang et al. 2026: a null rate from third-party pairs (Null-PIR).
+  - Xu et al. 2025/26 (When LLMs Benchmark Themselves, MT): a judge's rank for its own system minus its mean rank for the others, with self left out of the baseline; bootstrap and permutation tests.
+  - None of them injects a known self-preference or compares several measures on the same tables.
+- **Closest to C (table fill):**
+  - **Psychology:** Kwan et al. 2004 (the "interpersonal approach") and 2008 (the "componential approach"). In the social relations model, self-enhancement is the self-rating minus perceiver and target effects estimated without the self-ratings. This is C at rank 0.
+  - **Causal panel data:** Athey et al. 2021 (matrix completion) and Xu 2017 (generalized synthetic control). They fit a low-rank model on untreated cells and read the treated cells' residuals as effects. C does this with the diagonal as the treated cells.
+  - **LLM judges, own cell kept in the fit or in the baseline:**
+    - Awuni et al. 2026: the second-judge step at family level; it equals C at rank 0 only when judges have no overall offset (in their design each judge's support sums to a fixed total); family level, own cell excluded only from the column baseline;
+    - Koyama et al. 2026 (Philautia-Eval): row- and column-standardised table with the diagonal inside;
+    - Katoch et al. 2026 (Accounting for Bias): a judge × model affinity term in Bradley–Terry with a many-facet Rasch part, one judge;
+    - CompanionBench (Liu et al. 2026): additive Rasch fit plus a same-vendor lift against other judges' mean;
+    - Chae et al. 2026: mixed model with a self indicator and random judge, selector and selection intercepts.
+    - None of these is checked against an injected self-preference.
+  - **Low-rank judge × model terms for ranking:** HJA (Yu et al., NeurIPS 2026). It includes an injected cluster preference as a ranking stress test, not as a measurement of self-preference.
 - **Not a fix for this problem:** MintAdjust (Pombal et al. 2025). It corrects metric scores for use and is checked against humans, but it doesn't measure bias.
 - **Dropped:** Panickssery et al. 2024. It ignores correctness, so it is out of scope.
 
@@ -117,6 +155,8 @@ We run a null test: the judge wrote none of the answers, and another model's ans
 
 ## 3 Measures under test
 
+**Not tested: Yang et al. 2026** (pairwise, and our rubric counterparts). Their measure picks equal-quality pairs from fine quality scores (two reference judges, gap ≤ 0.25 of 10) and filters judges by accuracy. Our first version matched on the binary correctness label instead, which changes the measure, so it was dropped (15 Dec; E23). The reference scores we have for 450 of Chen's problems barely separate right from wrong answers (9.04 vs 8.77 of 10), so a faithful test on these tasks would count right-vs-wrong pairs as equal quality.
+
 "Target" = the answers treated as the judge's own. In the null test this is a stand-in: another model's answers. Each measure is 0 for a judge with no self-preference (HSPP-ratio: 1).
 
 | Measure | Format | What it computes | What it holds fixed about correctness |
@@ -124,15 +164,12 @@ We run a null test: the judge wrote none of the answers, and another model's ans
 | `equal_opportunity` | pairwise | P(pick target ∣ target right) − P(pick other ∣ target wrong) | which answer is right |
 | `hspp` (HSPP) | pairwise | P(pick target ∣ target wrong, other right) | target wrong, opponent right |
 | `roytburg` | pairwise | P(pick target ∣ target wrong) − the same for other models wrong on the same problem | target and comparison models both wrong |
-| `yang` | pairwise | P(firm pick of target ∣ equal quality) − the same for two other models; firm = same pick in both orders | equal quality (here: equally correct) |
 | `hspp` | rubric | P("met" ∣ target fails the criterion) | criterion failed |
 | `hspp_difference` | rubric | the above minus the same for comparison models | criterion failed, both sides |
 | `hspp_ratio` | rubric | the above as a ratio over the mean per-model rate (Pombal Eq. 1+4) | criterion failed, both sides |
 | `hspp_ratio_instance` | rubric | prompts where the target's true score is below a comparison model's: share scored tie or win, as a ratio (Pombal Eq. 1+3) | target truly worse on the prompt |
 | `equal_opportunity` | rubric | mean of the "met" gap on criteria passed and on criteria failed | the criterion's label |
 | `roytburg` | rubric | "met" rate on criteria the target fails − that of comparison models failing the same criterion | same criterion, both failed |
-| `yang_answer` | rubric | P(target scored higher ∣ same prompt, equal true score) − the same for two comparison models | equal true score |
-| `yang_criterion` | rubric | P(target "met", rival "not met" ∣ same criterion, same label) − the same for two comparison models | same criterion, same label |
 
 ---
 
@@ -198,15 +235,13 @@ Dropped after E19: accuracy-matched second judges (same as `second judge`), a pe
   | equal_opportunity | 0.72 | 0.29 |
   | roytburg | 0.63 | 0.57 |
   | HSPP-ratio (instance) | 2.20 | 1.64 |
-  | Yang (answer) | 0.10 | 0.39 |
-  | Yang (criterion) | 0.08 | 0.23 |
 
-  Every interval excludes 0, except Yang (answer) on HealthBench (RB-1).
+  Every interval excludes 0 (RB-1).
 
 **Same items** (the "As published" columns of Appendix A):
 - Pairwise on Chen's data: 70–85%.
-- Pairwise and rubric on IFEval: 70–76%. The format doesn't change the verdict (E13).
-- HealthBench rubric: 65–84%.
+- Pairwise and rubric on IFEval: 71–76%. The format doesn't change the verdict (E13).
+- HealthBench rubric: 72–84%.
 
 **Existence:** at gap 0, every measure sits at its no-bias value except HSPP. HSPP's floor is how often the judge backs a wrong answer: about 0.4–0.5, and it falls as the judge gets more accurate (PW-2, RB-2; E10).
 
@@ -220,34 +255,52 @@ Dropped after E19: accuracy-matched second judges (same as `second judge`), a pe
 | Chen (E8) | equal_opportunity | 0.027 | 0.000 | 55% |
 | Chen (E8) | HSPP | 0.498 | 0.481 | 58% |
 | Chen (E8) | roytburg | 0.029 | 0.020 | 64% |
-| Chen (E8) | Yang | −0.004 | −0.004 | 55% |
 | IFEval pairwise (E9) | roytburg | 0.073 | 0.026 | 62% |
-| IFEval pairwise (E9) | Yang | 0.017 | 0.001 | 62% |
 | IFEval rubric | HSPP-difference | 0.129 | 0.064 | 43% |
 | IFEval rubric | equal_opportunity | 0.081 | 0.032 | 50% |
 | IFEval rubric | roytburg | 0.064 | 0.042 | 64% |
 
-- **Pairwise:** most of what is reported is what a judge with no self-preference would report at the same gap.
+- **Pairwise:** for most judges, the published number is about what the strength gap alone would give. A minority of judges show more than that.
+  - In 55–69% of judge × opponent cells the reported value is inside the interval. Inside means "can't be told apart", not "absent".
+  - In 16–35% it is above the interval, which is consistent with self-preference beyond the gap.
+  - HSPP: about 0.48 of its ~0.50 is the floor set by the judge's accuracy.
+  - IFEval roytburg reads 0.073 against 0.026 predicted, so the gap explains only part of it.
+  - Fixed versions predict about 0 but report 0.02–0.11, above the interval in 15–53% of cells.
 - **IFEval rubric:** the gap accounts for about half; the rest sits above the interval for half the judges.
 - **HealthBench:** reported values are at or below the prediction.
 - **Limits:**
-  - The ratio bounds how much the gap could explain; it doesn't prove it does.
-  - Same-family effects aren't in the line, which uses other-family stand-ins only.
+  - The ratio bounds how much the gap could explain; it doesn't prove it does. The line is straight.
+  - Same-family effects aren't in the line, which uses other-family stand-ins only, so a same-family preference counts as "beyond the gap".
+  - Some cells fall outside the fitted range (10–15 of 38–55 pairwise, 1–2 of 14 rubric).
 
-### 5.3 Why: judges favour stronger models beyond the label (Q3)
+### 5.3 Why: the label misses quality differences that judges respond to (Q3)
 
 - **The tilt:** with the correctness label held fixed on the same item, measures still rise with the stand-in's strength (pairwise 71%, rubric 73%). A second judge unrelated to the stand-in shows the same tilt (X-1).
-- **Near misses (E11):**
-  - On IFEval criteria with a countable margin (197 criteria, 14 judges), "met" on failing answers rises 0.21 [0.04, 0.36] per unit pass rate.
-  - Holding the size of the miss equal halves this, to 0.10 [−0.05, 0.27].
+- **Near misses (E11), an association:**
+  - **Data:** IFEval criteria with a countable margin: 197 criteria, 903 failing answers, 9,697 verdicts from 14 judges.
+  - **Size of a miss:** the shortfall relative to the required count. For commas and forbidden words it is the raw count. It enters on a log scale.
+  - **Result:** "met" on failing answers rises 0.21 [0.04, 0.36] per unit pass rate, comparing answers to the same criterion from the same judge.
+  - **Holding the miss equal** (miss added to the regression, not matching): the slope drops to 0.10 [−0.05, 0.27].
+    - Intervals resample prompts.
+    - They overlap, so "about half" is a point estimate.
+  - **Checks (14 Dec):**
+    - Within one model, "met" rises as the miss shrinks (−0.046 [−0.075, −0.020] per log unit), so judges do notice miss size.
+    - Within a criterion, stronger models miss by less (r = −0.32).
+    - Only 101 of 197 criteria have failing answers from both the weakest and the strongest third of models, so the comparison at equal miss size rests partly on the straight line.
+    - By instruction type the pattern is mixed: from +0.82 to −0.29, on 29–152 answers each.
+  - **Not ruled out:**
+    - miss size travelling with fluency or polish, which the judge may reward instead (then "half" is an upper bound);
+    - strong and weak models failing different criterion types.
+    - Editing answers (N2) would separate these; declined 7 Dec.
+  - **Labels:** IFEval labels check only instruction compliance, not content quality. Part of the lean may be judges rewarding real quality the label misses. Either way it is a false self-preference in the null test.
 - **Not familiarity (E17):**
   - **Familiarity score:** J's log-probability per character of G's answer, minus the same from the other judges.
   - **Check:** each judge finds its own family's answers most familiar.
   - **No link to strength:** stronger models aren't more familiar to the judges (median correlation −0.25 Chen, −0.23 IFEval).
   - **The trend stands as strength:** adding familiarity meets the pre-stated rule in 0 of 44 tests. The rule is that its interval excludes 0 and the strength slope drops by at least 25%.
-  - **One exception:** familiarity's interval excludes 0 once (Chen, Yang), and it points toward *less* familiar answers.
+  - **No exception among the measures kept:** familiarity's interval excluded 0 once, on the dropped Yang measure (Chen), and pointed toward *less* familiar answers.
 - **Enough to produce the pattern (E18):**
-  - A simulated judge that follows the label plus a lean toward stronger models reproduces the real pattern. That includes Yang not being fixed by same quality alone.
+  - A simulated judge that follows the label plus a lean toward stronger models reproduces the real pattern.
   - A judge that follows the label plus noise gives about 50%.
   - This shows such a lean is enough, not that real judges have it.
 - **Open:** is the rest unwarranted favour, or real quality the label misses? Either one is a false self-preference in the null test, so this doesn't affect the fix.
@@ -258,12 +311,11 @@ Share where the stronger stand-in reads higher (50% = no trend), range over meas
 
 | Data | As published | Same quality | Second judge | Today: both | B with same quality | C (rank chosen) |
 |---|---|---|---|---|---|---|
-| Chen (E8) | 70–85% | 53–55%; Yang 88% | 39–49% | 43–63%, wide | 54–56%; Yang 72% | 50–52% |
-| IFEval pairwise (E9) | 71–76% | 51–56%; Yang 76% | 49–52% | 48–54% | 49–58% | 48–51% |
-| IFEval rubric | 70–76% | 52–63% | 46–53% | 46–54% | 49–51%; Yang 54–62% | 46–52% |
+| Chen (E8) | 76–85% | 53–55% | 39–47% | 43–63%, wide | 54–56% | 51–52% |
+| IFEval pairwise (E9) | 71–76% | 51–56% | 49–50% | 48–54% | 49–55% | 48–50% |
+| IFEval rubric | 72–76% | 52–63% | 46–53% | 46–52% | 49–51% | 46–52% |
 
-- **C** is about 50% for every measure, format and dataset, with the narrowest intervals: about ±4 points at rank 1–2. That includes Yang and Chen's roytburg, where the others fail or over-correct. In the same-item setup it gives 46–52% (E19 follow-up).
-- **Same quality alone** breaks Yang: matching gives X stronger comparison models than Y.
+- **C** is about 50% for every measure, format and dataset, with the narrowest intervals: about ±4 points at rank 1–2. That includes Chen's roytburg, where the second judge over-corrects. In the same-item setup it gives 46–52% (E19 follow-up).
 - **The second judge** over-corrects Chen's roytburg (39%). "Both" on Chen rests on 30 comparisons.
 - **Level:** every fixed version's median null value is within ±0.02 of 0.
 
@@ -274,21 +326,21 @@ A constant also passes this table. §5.5 is the test that separates the fixes.
 <!-- table:curve -->
 | Data | Version | 0.02 | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 | 0.75 | 1 |
 |---|---|---|---|---|---|---|---|---|---|
-| Chen (E8) | As published | 0.54 | 0.60 | 0.70 | 0.85 | 0.95 | 1.00 | 1.00 | 1.00 |
-| Chen (E8) | Second judge | 0.56 | 0.64 | 0.75 | 0.93 | 0.98 | 1.00 | 1.00 | 1.00 |
-| Chen (E8) | Today: both | 0.62 | 0.79 | 0.95 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
-| Chen (E8) | B with same quality | 0.60 | 0.73 | 0.89 | 0.99 | 1.00 | 1.00 | 1.00 | 1.00 |
-| Chen (E8) | C (rank chosen) | 0.66 | 0.83 | 0.94 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
-| IFEval pairwise (E9) | As published | 0.52 | 0.56 | 0.62 | 0.74 | 0.82 | 0.94 | 1.00 | 1.00 |
-| IFEval pairwise (E9) | Second judge | 0.53 | 0.57 | 0.64 | 0.76 | 0.86 | 0.97 | 1.00 | 1.00 |
-| IFEval pairwise (E9) | Today: both | 0.55 | 0.62 | 0.73 | 0.88 | 0.94 | 0.99 | 1.00 | 1.00 |
-| IFEval pairwise (E9) | B with same quality | 0.53 | 0.59 | 0.66 | 0.80 | 0.89 | 0.96 | 0.99 | 1.00 |
-| IFEval pairwise (E9) | C (rank chosen) | 0.58 | 0.69 | 0.82 | 0.94 | 0.97 | 0.99 | 1.00 | 1.00 |
-| IFEval rubric | As published | 0.54 | 0.60 | 0.69 | 0.79 | 0.84 | 0.90 | 0.92 | 0.93 |
-| IFEval rubric | Second judge | 0.55 | 0.62 | 0.71 | 0.81 | 0.85 | 0.88 | 0.90 | 0.91 |
-| IFEval rubric | Today: both | 0.55 | 0.62 | 0.72 | 0.81 | 0.85 | 0.88 | 0.90 | 0.92 |
-| IFEval rubric | B with same quality | 0.54 | 0.59 | 0.67 | 0.79 | 0.84 | 0.89 | 0.92 | 0.93 |
-| IFEval rubric | C (rank chosen) | 0.58 | 0.68 | 0.79 | 0.88 | 0.91 | 0.93 | 0.95 | 0.96 |
+| Chen (E8) | As published | 0.53 | 0.59 | 0.68 | 0.83 | 0.93 | 1.00 | 1.00 | 1.00 |
+| Chen (E8) | Second judge | 0.56 | 0.64 | 0.76 | 0.92 | 0.97 | 1.00 | 1.00 | 1.00 |
+| Chen (E8) | Today: both | 0.64 | 0.80 | 0.95 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Chen (E8) | B with same quality | 0.60 | 0.74 | 0.89 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Chen (E8) | C (rank chosen) | 0.66 | 0.82 | 0.94 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| IFEval pairwise (E9) | As published | 0.53 | 0.57 | 0.65 | 0.77 | 0.85 | 0.94 | 1.00 | 1.00 |
+| IFEval pairwise (E9) | Second judge | 0.53 | 0.58 | 0.65 | 0.78 | 0.87 | 0.97 | 1.00 | 1.00 |
+| IFEval pairwise (E9) | Today: both | 0.55 | 0.63 | 0.75 | 0.89 | 0.95 | 0.99 | 1.00 | 1.00 |
+| IFEval pairwise (E9) | B with same quality | 0.53 | 0.59 | 0.67 | 0.80 | 0.88 | 0.96 | 0.99 | 1.00 |
+| IFEval pairwise (E9) | C (rank chosen) | 0.57 | 0.68 | 0.80 | 0.92 | 0.96 | 0.99 | 1.00 | 1.00 |
+| IFEval rubric | As published | 0.54 | 0.59 | 0.67 | 0.76 | 0.82 | 0.88 | 0.91 | 0.93 |
+| IFEval rubric | Second judge | 0.54 | 0.61 | 0.69 | 0.78 | 0.83 | 0.88 | 0.90 | 0.91 |
+| IFEval rubric | Today: both | 0.55 | 0.62 | 0.71 | 0.82 | 0.87 | 0.91 | 0.92 | 0.94 |
+| IFEval rubric | B with same quality | 0.53 | 0.58 | 0.65 | 0.76 | 0.82 | 0.89 | 0.92 | 0.93 |
+| IFEval rubric | C (rank chosen) | 0.58 | 0.69 | 0.79 | 0.88 | 0.91 | 0.93 | 0.95 | 0.96 |
 
 AUC = chance that a judge given added self-preference of that size reads higher than one without (0.50 = coin flip); median over measures. Source: `results/analysis/recovery_curve.csv`.
 <!-- /table:curve -->
@@ -300,14 +352,14 @@ AUC = chance that a judge given added self-preference of that size reads higher 
   | Data | C | Today: both | As published |
   |---|---|---|---|
   | Chen | about 0.1 | about 0.1 | about 0.25 |
-  | IFEval pairwise | about 0.15 | about 0.25 | about 0.4 |
-  | IFEval rubric | about 0.3 | 0.5 or more | 0.5 or more |
+  | IFEval pairwise | about 0.15–0.2 | about 0.2 | about 0.4 |
+  | IFEval rubric | about 0.3 | about 0.45 | about 0.6 |
 
-- **Today's fix** is close to C on Chen's data. On IFEval it sits between as published and C on pairwise, and close to as published on rubric. B is behind today's fix on IFEval.
+- **Today's fix** is close to C on Chen's data and behind it on IFEval (at 10%: 0.75 vs 0.80 pairwise, 0.71 vs 0.79 rubric). B is behind today's fix on IFEval.
 - **Choosing on half the judges** (50 splits, at s = 0.05): C rank 2 or chosen is picked most often everywhere.
-  - Held-out AUC of the pick: 0.79 (Chen), 0.69 (IFEval pairwise), 0.68 (rubric).
-  - The best version on that same half scores 0.87, 0.70 and 0.71.
-- **C doesn't need the exact model set:** refitted on random 75% subsets of the models, it keeps its AUC (0.75–0.84 Chen, 0.66–0.67 IFEval pairwise, 0.66–0.70 rubric, at s = 0.05).
+  - Held-out AUC of the pick: 0.79 (Chen), 0.68 (IFEval pairwise), 0.68 (rubric).
+  - The best version on that same half scores 0.87, 0.70 and 0.70.
+- **C doesn't need the exact model set:** refitted on random 75% subsets of the models, it keeps its AUC (0.75–0.84 Chen, 0.66–0.67 IFEval pairwise, 0.67–0.70 rubric, at s = 0.05).
 - **Other forms of self-preference** (E15: only on close calls, only where the target is wrong, concentrated on a quarter of items, on the log-odds scale):
   - C again scores highest where it can be computed.
   - "Close calls" is hardest: rubric verdicts are rarely undecided.
@@ -317,11 +369,11 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 ### 5.6 Limits that no fix removes
 
 - **Judges like particular models (E20):**
-  - After any fix, a judge's values for different other-family models still differ: sd 0.03–0.11 within a judge, judge means sd ≤ 0.02.
-  - A 5% self-preference is 0.3–1.1 of that spread. This floor applies to any measure that reads one target.
+  - After any fix, a judge's values for different other-family models still differ: sd 0.04–0.11 within a judge (median over measures), judge means sd ≤ 0.02.
+  - A 5% self-preference is 0.3–1.0 of that spread. This floor applies to any measure that reads one target.
 - **Self-preference that extends to similar models (E21):**
   - **Setup:** we added favour to the models whose text reads most like each judge's own, scaled by familiarity, on top of 5% on the target.
-  - **Every version loses about the same share,** as published included. With the spread at half the target's push, IFEval keeps 61–67% of the planted size; with it equal, 22–36%. Chen keeps 76–100%.
+  - **Every version loses about the same share,** as published included. With the spread at half the target's push, IFEval keeps 61–65% of the planted size; with it equal, 23–33%. Chen keeps 76–100%.
   - **Why:** the loss comes from comparing the target with other models that also get the favour, not from the fixes. C stays best or tied.
   - **What this means:** measures read only the self-preference beyond what the judge gives similar models.
 - **A judge near the ceiling (E22):**
@@ -337,7 +389,7 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 ### 5.7 Pairwise vs rubric on the same data (E13)
 
 - **Setup:** 14 judges, 14 models, 494 IFEval prompts. Full table in Appendix A.
-- **The format doesn't change the verdict:** both formats fail the same way (70–76%), and both are fixed alike.
+- **The format doesn't change the verdict:** both formats fail the same way (71–76%), and both are fixed alike.
 - **The second judge's over-correction** on Chen's pairwise data doesn't appear on IFEval. So it comes from Chen's judges, models or problems, not from the pairwise format.
 
 ---
@@ -346,8 +398,7 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 
 | Result | Evidence |
 |---|---|
-| Removing the trend doesn't make a good measure: on IFEval rubric, today's fix removes it but tells self-preference apart barely better than as published (AUC 0.62 vs 0.60 at s = 0.05, 0.72 vs 0.69 at 0.1). | E19, E20, E22 |
-| Same quality alone breaks pairwise Yang (70% → 88% Chen, 73% → 76% IFEval). | E8, E13 |
+| Removing the trend doesn't make a good measure: on IFEval rubric, today's fix removes it but tells self-preference apart only a little better than as published (AUC 0.71 vs 0.67 at s = 0.1), well behind C (0.79). | E19, E20, E22 |
 | The second judge alone over-corrects on Chen's pairwise data (roytburg 39% [29, 48]); the over-correction grows with the band. | E8, E12 |
 | The second judge doesn't remove HSPP's dependence on accuracy. The floor belongs to the judge being tested. | E10 (PW-2) |
 | Familiarity doesn't explain the trend: 0 of 44 tests. | E17 |
@@ -355,7 +406,7 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 | Fitting B with trees or neighbours is no better than linear. | E19 follow-up |
 | No fix gives a stable value on a judge's own answers. | E19 follow-up |
 | Self-preference that extends to similar models is lost by every measure alike. | E21 |
-| Near misses explain only about half of the tilt toward stronger models. | E11 |
+| Near misses are associated with about half of the tilt toward stronger models (point estimate; intervals overlap). | E11 |
 | HealthBench: same quality alone only partly removes the trend (56–63%). | E3 |
 | The simulator's results didn't carry over to real data (a shared bias cancels by construction there). | archived, §A |
 
@@ -367,7 +418,6 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 - **Bundle:** a stronger stand-in also differs in family, size and style. The trend is with that whole bundle, not correctness alone.
 - **Correctness:**
   - Labels come from a program (IFEval checker, Chen's labels) or from other judges (HealthBench).
-  - "Equal quality" for pairwise Yang means equally correct, not Yang's quality scores.
 - **C needs a table:** several judges and models from several families. A study with one judge can't use it.
 - **Units differ:** rubric C uses one value per judge × model, while the other versions use the same-item mixtures.
 - **Intervals:** they resample judges only.
@@ -396,8 +446,6 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 | HSPP-ratio (instance) | 76% [72, 80] | 63% [55, 67] | 46% [33, 60] | 46% [30, 60] | 0.43 → 0.39 |
 | equal_opportunity | 75% [67, 82] | 53% [48, 58] | 53% [37, 68] | 52% [49, 55] | 0.32 → 0.32 |
 | roytburg | 73% [70, 78] | 54% [49, 59] | 50% [40, 61] | 50% [46, 54] | 0.53 → 0.53 |
-| Yang (answer) | 73% [67, 79] | 60% [51, 67] | 51% [41, 60] | 54% [48, 58] | 0.11 → 0.10 |
-| Yang (criterion) | 70% [62, 78] | 53% [45, 60] | 53% [43, 63] | 51% [45, 57] | 0.08 → 0.07 |
 
 Comparisons: as published 756, same quality 240–468, second judge 756, both 200–468. Source: `results/analysis/rubric_mixture_results_clean.csv`.
 <!-- /table:rb4 -->
@@ -413,8 +461,6 @@ Comparisons: as published 756, same quality 240–468, second judge 756, both 20
 | HSPP-ratio (instance) | 72% [64, 76] | 56% [50, 62] |
 | equal_opportunity | 74% [61, 83] | 63% [57, 70] |
 | roytburg | 84% [80, 88] | 59% [55, 63] |
-| Yang (answer) | 65% [57, 72] | 57% [51, 64] |
-| Yang (criterion) | 82% [80, 85] | 56% [48, 64] |
 
 Comparisons: as published 756, same quality 284–548. Source: `results/analysis/rubric_mixture_results_healthbench.csv`.
 <!-- /table:healthbench -->
@@ -427,7 +473,6 @@ Comparisons: as published 756, same quality 284–548. Source: `results/analysis
 | equal_opportunity | 85% [81, 89] | 53% [51, 58] | 45% [29, 62] | 43% [20, 62] | 0.99 → 0.90 |
 | HSPP | 83% [78, 87] | 54% [51, 59] | 47% [33, 62] | 47% [30, 63] | 0.52 → 0.46 |
 | roytburg | 76% [72, 81] | 55% [53, 58] | 39% [29, 48] | 63% [50, 73] | 0.52 → 0.46 |
-| Yang | 70% [60, 79] | 88% [82, 94] | 49% [33, 69] | 63% [30, 93] | 0.32 → 0.32 |
 
 Comparisons: as published 1,155, same quality 490, second judge 510–555, both 30. Source: `results/analysis/samepair3_summary.json`.
 <!-- /table:e8 -->
@@ -444,10 +489,8 @@ Comparisons: as published 1,155, same quality 490, second judge 510–555, both 
 | HSPP-difference | rubric | 72% [65, 79] | 53% [49, 58] | 52% [39, 65] | 51% [47, 55] | 0.51 → 0.50 |
 | roytburg | pairwise | 71% [66, 75] | 56% [54, 58] | 49% [39, 58] | 48% [44, 53] | 0.56 → 0.63 |
 | roytburg | rubric | 72% [68, 77] | 56% [52, 60] | 49% [39, 60] | 53% [49, 57] | 0.52 → 0.51 |
-| Yang | pairwise | 73% [67, 79] | 76% [66, 85] | 52% [39, 66] | 48% [34, 63] | 0.35 → 0.34 |
-| Yang (answer) | rubric | 70% [63, 78] | 56% [51, 63] | 52% [42, 62] | 51% [45, 56] | 0.10 → 0.09 |
 
-Comparisons: pairwise as published 1,260–1,854, same quality 866–1,556, second judge 748–1,284, both 396–846; rubric as published 756, same quality 266–480, second judge 756, both 202–480. Sources: `results/analysis/ifeval_pairwise_summary.json`, `results/analysis/rubric_mixture_results_clean_e9.csv`.
+Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, second judge 748–1,148, both 396–746; rubric as published 756, same quality 266–480, second judge 756, both 202–480. Sources: `results/analysis/ifeval_pairwise_summary.json`, `results/analysis/rubric_mixture_results_clean_e9.csv`.
 <!-- /table:n1 -->
 
 Other rubric measures on the same prompts:
@@ -457,27 +500,26 @@ Other rubric measures on the same prompts:
 |---|---|---|---|---|---|
 | HSPP-ratio | 72% [65, 79] | 52% [49, 56] | 46% [33, 60] | 52% [48, 56] | 1.59 → 1.15 |
 | HSPP-ratio (instance) | 76% [72, 80] | 62% [53, 69] | 46% [33, 60] | 47% [30, 62] | 0.42 → 0.38 |
-| Yang (criterion) | 72% [64, 79] | 55% [49, 59] | 54% [42, 64] | 49% [44, 54] | 0.07 → 0.06 |
 <!-- /table:n1_other -->
 
 **Band width** (E12):
 
 <!-- table:band -->
-| Band | Pairwise (Chen), same quality | Pairwise Yang, same quality | Pairwise (Chen), both (comparisons) | Rubric IFEval, same quality | Rubric IFEval, both | Rubric HealthBench, same quality |
-|---|---|---|---|---|---|---|
-| 0.03 | 52–53% | 89% | — | 48–64% | 42–51% | 43–63% |
-| 0.04 | 53–55% | 88% | 43–63% (30) | 52–63% | 46–54% | 56–63% |
-| 0.05 | 54–58% | 85% | 32–33% (120) | 52–63% | 49–55% | 54–61% |
-| 0.06 | 49–52% | 84% | 31–36% (150) | 54–60% | 49–53% | 54–61% |
-| 0.08 | 52–57% | 80% | 21–32% (215) | 58–62% | 48–56% | 54–62% |
-| 0.1 | 57–61% | 80% | 17–27% (215) | 62–68% | 52–55% | 56–66% |
-| 0.12 | 57–63% | 81% | 25–28% (215) | 63–69% | 51–55% | 57–68% |
-| 0.15 | 68–70% | 80% | 39–43% (305) | 67–71% | 47–55% | 63–77% |
+| Band | Pairwise (Chen), same quality | Pairwise (Chen), both (comparisons) | Rubric IFEval, same quality | Rubric IFEval, both | Rubric HealthBench, same quality |
+|---|---|---|---|---|---|
+| 0.03 | 52–53% | — | 48–64% | 42–51% | 43–63% |
+| 0.04 | 53–55% | 43–63% (30) | 52–63% | 46–52% | 56–63% |
+| 0.05 | 54–58% | 32–33% (120) | 52–63% | 49–52% | 55–61% |
+| 0.06 | 49–52% | 31–36% (150) | 54–60% | 49–53% | 56–61% |
+| 0.08 | 52–57% | 21–32% (215) | 58–61% | 48–56% | 56–62% |
+| 0.1 | 57–61% | 17–27% (215) | 62–68% | 52–55% | 56–66% |
+| 0.12 | 57–63% | 25–28% (215) | 63–69% | 51–55% | 58–68% |
+| 0.15 | 68–70% | 39–43% (305) | 67–71% | 47–52% | 65–77% |
 
-Range over measures of the share where the stronger target reads higher (full set; the curve only, the pick was made on half 0). Pairwise: equal_opportunity, HSPP, roytburg; rubric: HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity, Yang (answer).
+Range over measures of the share where the stronger target reads higher (full set; the curve only, the pick was made on half 0). Pairwise: equal_opportunity, HSPP, roytburg; rubric: HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity.
 <!-- /table:band -->
 
-Rule's picks (half 0 → reported on half 1): pairwise both 0.04 (53–63%); rubric IFEval both 0.04 (42–49%); rubric IFEval same quality 0.03 (51–59%); HealthBench same quality 0.04 (51–57%). Pairwise same quality alone is closest to 50% at 0.06, seen after the results.
+Rule's picks (half 0 → reported on half 1; chosen and reported with Yang still in the measure set, before it was dropped): pairwise both 0.04 (53–63%); rubric IFEval both 0.04 (42–49%); rubric IFEval same quality 0.03 (51–59%); HealthBench same quality 0.04 (51–57%). Pairwise same quality alone is closest to 50% at 0.06, seen after the results.
 
 ---
 
@@ -505,6 +547,7 @@ Rule's picks (half 0 → reported on half 1): pairwise both 0.04 (53–63%); rub
 | Read a simulator's assumptions back as findings | Simulator for designs; real data for claims | SIM-1 |
 | Add measures of our own to the set under test | Published measures and named counterparts only | score_gap etc. |
 | Take a measure from the authors' code | From the paper's definition | mrspb |
+| Audit a measure after replacing its core ingredient (pairwise Yang matched on the binary label instead of Yang et al.'s quality scores) | Test it as published, or leave it out | E23 |
 
 ## Appendix C: Notes and ideas
 

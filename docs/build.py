@@ -18,12 +18,11 @@ import pandas as pd
 
 from paths import RESULTS, ROOT
 
-DOCS = [os.path.join(ROOT, "docs", f) for f in ("paper.md", "experiments.md", "literature.md")]
+DOCS = [os.path.join(ROOT, "docs", f) for f in ("paper.md", "experiments.md", "literature.md", "fixes_explained.md")]
 PAGES = os.path.join(ROOT, "data", "pages")
 VERSIONS = ["as published", "same quality", "second judge", "both"]
-PW = ["equal_opportunity", "hspp", "roytburg", "yang"]
-RB = ["hspp", "hspp_difference", "hspp_ratio", "hspp_ratio_instance", "equal_opportunity", "roytburg",
-      "yang_answer", "yang_criterion"]
+PW = ["equal_opportunity", "hspp", "roytburg"]   # Yang et al. dropped from the audit (15 Dec)
+RB = ["hspp", "hspp_difference", "hspp_ratio", "hspp_ratio_instance", "equal_opportunity", "roytburg"]
 SHOW = {"equal_opportunity": "equal_opportunity", "hspp": "HSPP", "roytburg": "roytburg", "yang": "Yang",
         "hspp_difference": "HSPP-difference", "hspp_ratio": "HSPP-ratio", "hspp_ratio_instance": "HSPP-ratio (instance)",
         "yang_answer": "Yang (answer)", "yang_criterion": "Yang (criterion)"}
@@ -119,7 +118,7 @@ def t_n1():
     p = pw_summary(f"{RESULTS}/ifeval_pairwise_summary.json")
     r = rb_summary(f"{RESULTS}/rubric_mixture_results_clean_e9.csv")
     pairs = [("equal_opportunity", "equal_opportunity"), ("hspp", "hspp"), ("hspp", "hspp_difference"),
-             ("roytburg", "roytburg"), ("yang", "yang_answer")]
+             ("roytburg", "roytburg")]
     rows = []
     for a, b in pairs:
         for fmt, d, m in (("pairwise", p, a), ("rubric", r, b)):
@@ -133,8 +132,8 @@ def t_n1():
 
 
 def t_n1_other():
-    r = rb_summary(f"{RESULTS}/rubric_mixture_results_clean_e9.csv", ["hspp_ratio", "hspp_ratio_instance", "yang_criterion"])
-    return version_table(r, ["hspp_ratio", "hspp_ratio_instance", "yang_criterion"])
+    r = rb_summary(f"{RESULTS}/rubric_mixture_results_clean_e9.csv", ["hspp_ratio", "hspp_ratio_instance"])
+    return version_table(r, ["hspp_ratio", "hspp_ratio_instance"])
 
 
 def _band(d, versions, measures):
@@ -152,18 +151,17 @@ def t_band():
         p = pw_summary(f"{RESULTS}/samepair3_summary{suf}.json")
         ri = rb_summary(f"{RESULTS}/rubric_mixture_results_clean{suf}.csv", n_boot=1)
         rh = rb_summary(f"{RESULTS}/rubric_mixture_results_healthbench{suf}.csv", n_boot=1)
-        rbm = ["hspp_difference", "hspp_ratio", "hspp_ratio_instance", "roytburg", "equal_opportunity", "yang_answer"]
+        rbm = ["hspp_difference", "hspp_ratio", "hspp_ratio_instance", "roytburg", "equal_opportunity"]
         both = p[(p.version == "both") & p.measure.isin(PW[:3])]
         rows.append({"Band": dl,
                      "Pairwise (Chen), same quality": _band(p, ["same quality"], PW[:3]),
-                     "Pairwise Yang, same quality": _band(p, ["same quality"], ["yang"]),
                      "Pairwise (Chen), both (comparisons)": f"{_band(p, ['both'], PW[:3])} ({both.n.min()})" if len(both) else "—",
                      "Rubric IFEval, same quality": _band(ri, ["same quality"], rbm),
                      "Rubric IFEval, both": _band(ri, ["both"], rbm),
                      "Rubric HealthBench, same quality": _band(rh, ["same quality"], rbm)})
     return (md(pd.DataFrame(rows)) + "\n\nRange over measures of the share where the stronger target reads higher (full set; "
             "the curve only, the pick was made on half 0). Pairwise: equal_opportunity, HSPP, roytburg; rubric: "
-            "HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity, Yang (answer).")
+            "HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity.")
 
 
 CURVE_FIXES = [("as published", "As published"), ("second judge", "Second judge"), ("both (band 0.04)", "Today: both"),
@@ -173,6 +171,7 @@ CURVE_FIXES = [("as published", "As published"), ("second judge", "Second judge"
 def t_curve():
     """E22: AUC (planted vs unplanted) over the size of added self-preference, median over measures."""
     d = pd.read_csv(f"{RESULTS}/recovery_curve.csv")
+    d = d[~d.measure.str.startswith("yang")]
     d = d.groupby(["data", "config", "size"]).AUC.median().reset_index()
     sizes = sorted(d["size"].unique())
     rows = []
