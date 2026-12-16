@@ -104,6 +104,14 @@ Checked 2026-12-14 by a separate session with full web access (the first, shallo
 | Swapping the Judge Changes the Ranking: A Preregistered Study of Cross-Provider Replication in LLM-Judged System Comparisons | [2611.04090](https://arxiv.org/abs/2611.04090) | Nov 2026 | Changing the judge's provider changes system rankings. | Background. | snippets (title only) |
 | The Judge Is Not Impartial: Self-Preference in Medical LLM Evaluation | [2611.18616](https://arxiv.org/abs/2611.18616) | Nov 2026 | Abstract not read. A possibly related preprint ([Research Square rs-11022502](https://www.researchsquare.com/article/rs-11022502/v1)) reports self-preference in medical grading that survives rubrics and blinding (13,760 judgments, 8 models). | HealthBench setting. It reports self-preference with the kind of measure we show fails the null test. | snippets (title only) |
 
+## Scale and comparability (for field lesson 6, checked 15 Dec)
+
+| Paper | Where | What it says | Why it matters to us | Status |
+|---|---|---|---|---|
+| Loftus 1978, "On interpretation of interactions" | Memory & Cognition 6(3), 312–319, [doi 10.3758/BF03197461](https://link.springer.com/article/10.3758/BF03197461) | Interactions measured on response probabilities can be removed by a change of scale, except cross-overs | Self-preference is a judge × own-model interaction, so its size depends on the scale | bibliographic record and abstract checked |
+| Wagenmakers, Krypotos, Criss & Iverson 2012, "On the interpretation of removable interactions: a survey of the field 33 years after Loftus" | Memory & Cognition, [PMC3267935](https://pmc.ncbi.nlm.nih.gov/articles/PMC3267935) | The field still often ignores removable interactions; extends Loftus's classification | Shows the warning is old and still missed elsewhere | record checked, not read |
+| Train & Weeks 2005, "Discrete choice models in preference space and willingness-to-pay space" | Ch. 1 in Scarpa & Alberini (eds.), Springer, [doi 10.1007/1-4020-3684-1_1](https://www.doi.org/10.1007/1-4020-3684-1_1) | Estimating preferences in willingness-to-pay units (coefficient ÷ price coefficient) | Model for "quality-equivalent units": self-preference ÷ the judge's sensitivity to quality | record checked, not read |
+
 ## Also seen, not yet placed
 
 | Paper | arXiv | Note |

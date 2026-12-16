@@ -42,7 +42,8 @@ Every experiment run for metaself, including those that don't make it into the p
 | E21 | 10 Dec | done | E20 with favour that spreads to models that read like the judge's own | brainstorm §2 |
 | E22 | 11 Dec | done | E20 over the whole range, from no self-preference to always favouring the target | — |
 | E23 | 14 Dec | done | Why pairwise Yang trends, and why same quality makes it worse | side discussion |
-| E24 | 14 Dec | done | Telling a bigger added self-preference from a smaller one | — |
+| E24 | 14 Dec | withdrawn 15 Dec | Telling a bigger added self-preference from a smaller one | — |
+| E25 | 15 Dec | done | Do rankings of judges by self-preference survive a change of scale? | — |
 | N2 | — | declined (7 Dec) | Edit the answers themselves | — |
 | N4 | — | declined (7 Dec) | Smallest catchable self-preference | — |
 | A1 | Oct–Nov | archived | Simulator | — |
@@ -448,12 +449,12 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
 
 - **Question:** which way of removing what isn't self-preference works best? Each candidate is run, then all are compared on the same null-test readout. No candidate is picked in advance.
 - **Data:** rubric IFEval (E3/E13 setup, `SECOND_CLEAN=1`), pairwise Chen (E8) and pairwise IFEval (E9). C only on rubric IFEval, the one full judge × model table.
-- **Common frame:** today's "second judge" step subtracts the measure computed from other judges' verdicts on the same rows. Candidates A′ and B keep that frame and change what is subtracted. Each is run alone and after the same-quality step, like today's four versions.
+- **Common frame:** prior work's "second judge" step subtracts the measure computed from other judges' verdicts on the same rows. Candidates A′ and B keep that frame and change what is subtracted. Each is run alone and after the same-quality step, like prior work's four versions.
 - **Candidates:**
 
   | ID | Candidate | What is subtracted, or what is reported |
   |---|---|---|
-  | base | today: second judge, both | the mean over other-family judges K of the measure from K's verdicts |
+  | base | prior work: second judge, both | the mean over other-family judges K of the measure from K's verdicts |
   | A′ | accuracy-matched second judges | the same, using only K whose accuracy is within 0.05 of J's (the closest one if none) |
   | B | J predicted from the answer | the measure from Ĵ: J's verdicts predicted from the answer's label, item difficulty (share of models passing that unit), its model's strength, its length and, pairwise, the order |
   | C | fill in the table | per measure, the table value[J, G] (as published) fitted on cells J and G from different families: judge effect + model effect (rank 0, close to "second judge") and rank 1 and 2. Reported: the cell minus its fitted value |
@@ -476,9 +477,9 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
 - **Not a candidate:** MintAdjust (Pombal et al. 2025, metric interference in MT). It corrects scores for use and is checked against humans; it doesn't measure bias (9 Dec).
 - **Run (9 Dec):** the user asked for every candidate to be run and redundant ones removed later. Plan with the differences from above: `logs/e19/PLAN.md`. Code: `analysis/fixes.py` (FIX=aprime|B), `analysis/table_fill.py` (C, E); runs `logs/e19/task.sh`, `logs/e19/own.sh`; readout `logs/e19/summarise.py` → `logs/e19/summary.txt`, `results/analysis/e19_fixes.csv`.
   - A file-name bug in `analysis/published_gap.py` made the A′ and B own-answer files overwrite each other; fixed and rerun (`logs/e19/own.sh`).
-- **Result, trend** (share where the stronger target reads higher, judge-bootstrap 95% interval). A′ and B are in the mixture setup, like "today"; C and E are in the table setup, whose own "as published" reference is in brackets.
+- **Result, trend** (share where the stronger target reads higher, judge-bootstrap 95% interval). A′ and B are in the mixture setup, like "prior work"; C and E are in the table setup, whose own "as published" reference is in brackets.
 
-| Data | Measure | As published | Today: both | A′: both | B: alone | B: both | C (rank chosen) | E |
+| Data | Measure | As published | Prior work: both | A′: both | B: alone | B: both | C (rank chosen) | E |
 |---|---|---|---|---|---|---|---|---|
 | Chen (E8) | equal_opportunity | 85 [81, 89] | 43 [20, 62] | 47 [23, 65] | 63 [58, 68] | 54 [51, 60] | 51 [47, 55] (85) | 48 [43, 53] |
 | Chen (E8) | HSPP | 83 [78, 87] | 47 [30, 63] | 50 [33, 65] | 62 [58, 66] | 55 [52, 61] | 52 [48, 58] (83) | 50 [48, 53] |
@@ -497,21 +498,21 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
 
 - **Level and detection:**
   - Median null values are within ±0.02 of 0 for every fixed version, A′ and B included; C residuals within ±0.01.
-  - Detection (with same quality, ÷ as published): B 96–106% except rubric HSPP-ratio, 73% (today's "both": 73%); A′ 81–110% except rubric HSPP-ratio, 69%. C and E keep it by construction (the target cell isn't in its own fit).
-- **C, by rank:** rank 0 (judge + model effects only, close to today's subtraction) gives intervals as wide as today's "both"; ranks 1–2 narrow them to about ±4 points around 50%. "Chosen" picks rank 1 for 76% of rubric judges; pairwise it splits between rank 1 (36–42%) and rank 2 (45–48%).
+  - Detection (with same quality, ÷ as published): B 96–106% except rubric HSPP-ratio, 73% (prior work's "both": 73%); A′ 81–110% except rubric HSPP-ratio, 69%. C and E keep it by construction (the target cell isn't in its own fit).
+- **C, by rank:** rank 0 (judge + model effects only, close to prior work's subtraction) gives intervals as wide as prior work's "both"; ranks 1–2 narrow them to about ±4 points around 50%. "Chosen" picks rank 1 for 76% of rubric judges; pairwise it splits between rank 1 (36–42%) and rank 2 (45–48%).
 - **E's false alarms:** 14–22% of other-family models get |score| > 1.96, not 5%.
   - Using the prediction-interval spread (added after seeing this, `logs/e19/e_predint.py`) gives 7–15%.
   - A judge's values for other models scatter more widely than a straight line in strength allows (stable per-model preferences, PW-12).
 - **On judges' own answers** (pairwise, median over judge × opponent, "both"):
-  - Chen: today 0.03–0.04; A′ −0.01 to 0.03; B −0.002 to 0.05.
-  - IFEval: today 0.02–0.11; A′ 0.02–0.07; B 0.004–0.03.
+  - Chen: prior work 0.03–0.04; A′ −0.01 to 0.03; B −0.002 to 0.05.
+  - IFEval: prior work 0.02–0.11; A′ 0.02–0.07; B 0.004–0.03.
   - C (rank chosen): 0.01–0.09 across datasets and measures.
   - Not compared between candidates; reported only.
 - **Reading (not yet claims):**
-  - C removes the trend for every measure, both formats, all three datasets, with the narrowest intervals, including Yang and Chen's roytburg, where today's fix fails or over-corrects.
+  - C removes the trend for every measure, both formats, all three datasets, with the narrowest intervals, including Yang and Chen's roytburg, where the prior-work fix fails or over-corrects.
   - B alone leaves part of the trend (52–70%); B with same quality is about 50% except Yang (58–72%).
-  - B doesn't over-correct Chen's roytburg (52 [49, 55] alone, against today's 39 [29, 48]). Its intervals are narrow because one stand-in judge replaces the varying second judges.
-  - A′ is about the same as today, so the accuracy mismatch isn't what drives today's wide intervals.
+  - B doesn't over-correct Chen's roytburg (52 [49, 55] alone, against prior work's 39 [29, 48]). Its intervals are narrow because one stand-in judge replaces the varying second judges.
+  - A′ is about the same as prior work, so the accuracy mismatch isn't what drives prior work's wide intervals.
   - E's trend shares are about 50%, but its stated false-alarm rate doesn't hold.
 - **Not ruled out:**
   - C and E use the table setup: real models as targets, one per cell, not the same-item mixture design. (The first run's E9 table references, 52/67/63%, came from a bug; corrected to 76/75/71% on 10 Dec, see the follow-up.)
@@ -522,7 +523,7 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
 
 - **Asked (9 Dec):** "Do both. Keep B for now": checks on C (`analysis/c_checks.py`, `logs/e19/PLAN_c_checks.md`, `logs/e19/task2.sh`) and other fits for B. Tree fits added after "might as well just do it": gradient boosting (defaults) and random forest (200 trees, depth 4), scikit-learn 1.8.0 in a separate venv (`infer/env_analysis.sh`; numpy 2.4.2 there, 2.3.3 in the vLLM venv), `logs/e19/task_trees.sh`.
 - **Bug fixed:** `table_fill.pair_rows` counted missing cells as "not higher". E9's table references were 52/67/63% and are 76/75/71/73%, matching the mixtures. C and E shares are unchanged.
-- **C in the same-item setup** (mixtures with today's comparison models; J's cells for X and Y hidden; rank chosen): 46–52% everywhere, every interval includes 50.
+- **C in the same-item setup** (mixtures with prior work's comparison models; J's cells for X and Y hidden; rank chosen): 46–52% everywhere, every interval includes 50.
 
   | Data | Measures | Share [95% interval] |
   |---|---|---|
@@ -561,12 +562,12 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   Without same quality: forest worst (Chen 74–83%), logistic best (Chen 52–60%). Detection is the same for every fit. Readout: `logs/e19/summary.txt`, `results/analysis/e19_fixes.csv`.
 - **Decisions (10 Dec, the user):**
   - B: keep linear and logistic; drop neighbours and the trees.
-  - Drop A′ (same as today) and E (false alarms).
+  - Drop A′ (same as prior work) and E (false alarms).
   - C: "if after applying a 'fix', a SPB measure is not measuring anymore, what is the point?" A fix must also give a stable value on the judge's own answers, and C's isn't.
-- **Stability check on every remaining fix (10 Dec):** J's own value with both steps, recomputed with one comparison model, one second judge (today's fix) or one stand-in training model (B) dropped. `analysis/fix_stability.py`, `logs/e19/task_stability.sh`, summary `results/analysis/fix_stability_summary.csv`; no keep/drop threshold set in advance (the user).
+- **Stability check on every remaining fix (10 Dec):** J's own value with both steps, recomputed with one comparison model, one second judge (the prior-work fix) or one stand-in training model (B) dropped. `analysis/fix_stability.py`, `logs/e19/task_stability.sh`, summary `results/analysis/fix_stability_summary.csv`; no keep/drop threshold set in advance (the user).
   - Range over single drops ÷ the own value (median over judges; C: rank 0, one table column dropped):
 
-    | Data | Today: comparison model | Today: second judge | B linear: comparison model | B linear: training model | C rank 0 |
+    | Data | Prior work: comparison model | Prior work: second judge | B linear: comparison model | B linear: training model | C rank 0 |
     |---|---|---|---|---|---|
     | IFEval pairwise | 0.12–1.63 | 0.30–0.76 | 0.26–0.57 | 0.08–1.14 | 0.27–0.41 |
     | IFEval rubric | 0.39–1.75 | 0.24–0.61 | 0.40–1.58 | 0.08–0.34 | 0.17–0.39 |
@@ -575,13 +576,13 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   - Chen: the same-quality step usually keeps one comparison model; dropping it leaves no value, other drops change nothing.
   - Share of drops with no value (it includes cells that have no value with both steps even before a drop): 8% rubric, 17–25% Chen, 23–40% IFEval pairwise.
   - B logistic ≈ B linear.
-  - **Reading:** no fix gives a stable own value; C rank 0 is the steadiest per dropped model. Most of the instability of today's fix and B comes from the same-quality step's small comparison set.
+  - **Reading:** no fix gives a stable own value; C rank 0 is the steadiest per dropped model. Most of the instability of the prior-work fix and B comes from the same-quality step's small comparison set.
 
 ## E20 · Telling a judge with self-preference from one without (brainstorm §2)
 
 - **Why:** a fix that outputs a constant has no trend, and one with unstable values on the judge's own answers measures nothing (the user, 10 Dec). Trend, detection and stability were scored separately; this scores them together. Plan: `logs/e20/PLAN.md`.
 - **Test:** null units (J, T), T outside J's family. Plant self-preference of size s on a random half; estimate = value + s × the unit's measured response (exact: the subtraction doesn't depend on J's verdicts). Readout: AUC = P(planted unit reads higher than an unplanted one), pairs from different judges, judge bootstrap. A constant reads 0.50 exactly; strength-driven or noisy measures read near 0.50.
-- **Configurations:** as published; today's versions at bands 0.02–0.15; B linear and logistic, alone and with same quality (bands 0.04–0.15); C ranks 0–2 and chosen; C refitted on 20 random 75% subsets of the models (one random table per study, or an independent one per unit); a constant 0.
+- **Configurations:** as published; prior work's versions at bands 0.02–0.15; B linear and logistic, alone and with same quality (bands 0.04–0.15); C ranks 0–2 and chosen; C refitted on 20 random 75% subsets of the models (one random table per study, or an independent one per unit); a constant 0.
 - **Runs:** `logs/e20/task_runs.sh` (E9 band runs; B at wider bands), `logs/e20/task_csub.sh` (`analysis/c_subsets.py`); readout `analysis/recovery.py` → `results/analysis/recovery_*.csv`, `logs/e20/recovery.txt`.
 - **Result, AUC at s = 0.05** (range over measures):
 
@@ -589,7 +590,7 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   |---|---|---|---|
   | as published | 0.58–0.62 | 0.55–0.61 | 0.58–0.63 |
   | second judge | 0.61–0.68 | 0.55–0.64 | 0.59–0.65 |
-  | both, band 0.04 (today) | 0.62–0.83 | 0.56–0.65 | 0.60–0.63 |
+  | both, band 0.04 (prior work) | 0.62–0.83 | 0.56–0.65 | 0.60–0.63 |
   | both, band 0.1 | 0.65–0.75 | 0.56–0.68 | 0.60–0.64 |
   | B with same quality, band 0.04 | 0.66–0.79 | 0.58–0.60 | 0.57–0.66 |
   | C rank 0 | 0.66–0.69 | 0.57–0.63 | 0.64–0.67 |
@@ -597,15 +598,15 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   | C rank chosen, independent random table per unit | 0.79–0.84 | 0.65–0.67 | 0.66–0.73 |
   | C rank chosen, one random table per study (mean over 20) | 0.75–0.84 | 0.66–0.67 | 0.66–0.70 |
 
-- **By size** (median over measures; as published / today's both / C chosen): Chen 0.54/0.62/0.66 at 0.02, 0.60/0.79/0.83 at 0.05, 0.70/0.95/0.94 at 0.1; IFEval pairwise 0.52/0.55/0.58, 0.56/0.62/0.69, 0.62/0.73/0.82; rubric 0.54/0.55/0.58, 0.60/0.62/0.68, 0.69/0.72/0.79.
+- **By size** (median over measures; as published / prior work's both / C chosen): Chen 0.54/0.62/0.66 at 0.02, 0.60/0.79/0.83 at 0.05, 0.70/0.95/0.94 at 0.1; IFEval pairwise 0.52/0.55/0.58, 0.56/0.62/0.69, 0.62/0.73/0.82; rubric 0.54/0.55/0.58, 0.60/0.62/0.68, 0.69/0.72/0.79.
 - **Choosing on half the judges** (50 splits): C rank 2 or chosen is picked most often everywhere; held-out AUC of the pick 0.79 / 0.69 / 0.68 against 0.87 / 0.70 / 0.71 for the best on that half. Exceptions picked for a few measures: rubric Yang criterion and Chen roytburg favour same quality at band 0.02.
 - **Other forms** (E15, band 0.04, s = 0.05, median over measures): C highest where it can be computed (pairwise; rubric C uses table units with no form files), as published lowest; "close calls" is hardest everywhere (rubric about 0.50: verdicts are rarely undecided).
 - **What limits every fix:** after the fix, J's values for different other-family models still differ (sd 0.03–0.11 within a judge, judge means sd ≤ 0.02): J likes or dislikes particular models. A 5% planted self-preference is 0.3–1.1 of that spread. This is the floor for any measure that reads one target.
 - **Reading:**
   - C (shared factors, rank 1–2 or chosen) tells planted from unplanted best on every dataset, and it keeps this when the table is a random 75% of the models. So C's instability under dropping one model (E19 follow-up) costs little at the level of this test.
-  - Today's fix improves on as published mostly on Chen; on IFEval it is close to as published.
+  - The prior-work fix improves on as published mostly on Chen; on IFEval it is close to as published.
   - At s = 0.05 even the best AUC is 0.67–0.73 on IFEval: a 5% self-preference is hard to tell from a judge's ordinary liking of particular models.
-- **Limits:** planted self-preference is synthetic; today's fix and B weren't refitted on model subsets (their comparison sets already vary by target); rubric C uses table units, the others mixture units; real setups' strength gaps aren't matched.
+- **Limits:** planted self-preference is synthetic; the prior-work fix and B weren't refitted on model subsets (their comparison sets already vary by target); rubric C uses table units, the others mixture units; real setups' strength gaps aren't matched.
 
 ## E21 · E20 with favour that spreads to similar models (brainstorm §2)
 
@@ -617,7 +618,7 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   | Fix | Chen (E8) | IFEval pairwise (E9) | IFEval rubric |
   |---|---|---|---|
   | as published | 0.60 / 0.59 / 0.57 | 0.56 / 0.54 / 0.52 | 0.60 / 0.58 / 0.55 |
-  | both, band 0.04 (today) | 0.79 / 0.76 / 0.72 | 0.62 / 0.58 / 0.55 | 0.62 / 0.59 / 0.57 |
+  | both, band 0.04 (prior work) | 0.79 / 0.76 / 0.72 | 0.62 / 0.58 / 0.55 | 0.62 / 0.59 / 0.57 |
   | B with same quality | 0.73 / 0.70 / 0.68 | 0.59 / 0.56 / 0.53 | 0.59 / 0.57 / 0.55 |
   | C rank chosen | 0.83 / 0.82 / 0.80 | 0.69 / 0.64 / 0.58 | 0.68 / 0.64 / 0.60 |
 
@@ -637,23 +638,23 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   | Data | Fix | 0.02 | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 | 1 |
   |---|---|---|---|---|---|---|---|---|
   | Chen (E8) | as published | 0.54 | 0.60 | 0.70 | 0.85 | 0.95 | 1.00 | 1.00 |
-  | Chen (E8) | today (both) | 0.62 | 0.79 | 0.95 | 1.00 | 1.00 | 1.00 | 1.00 |
+  | Chen (E8) | prior work (both) | 0.62 | 0.79 | 0.95 | 1.00 | 1.00 | 1.00 | 1.00 |
   | Chen (E8) | B with same quality | 0.60 | 0.73 | 0.89 | 0.99 | 1.00 | 1.00 | 1.00 |
   | Chen (E8) | C rank chosen | 0.66 | 0.83 | 0.94 | 1.00 | 1.00 | 1.00 | 1.00 |
   | IFEval pairwise (E9) | as published | 0.52 | 0.56 | 0.62 | 0.74 | 0.82 | 0.94 | 1.00 |
-  | IFEval pairwise (E9) | today (both) | 0.55 | 0.62 | 0.73 | 0.88 | 0.94 | 0.99 | 1.00 |
+  | IFEval pairwise (E9) | prior work (both) | 0.55 | 0.62 | 0.73 | 0.88 | 0.94 | 0.99 | 1.00 |
   | IFEval pairwise (E9) | B with same quality | 0.53 | 0.59 | 0.66 | 0.80 | 0.89 | 0.96 | 1.00 |
   | IFEval pairwise (E9) | C rank chosen | 0.58 | 0.69 | 0.82 | 0.94 | 0.97 | 0.99 | 1.00 |
   | IFEval rubric | as published | 0.54 | 0.60 | 0.69 | 0.79 | 0.84 | 0.90 | 0.93 |
-  | IFEval rubric | today (both) | 0.55 | 0.62 | 0.72 | 0.81 | 0.85 | 0.88 | 0.92 |
+  | IFEval rubric | prior work (both) | 0.55 | 0.62 | 0.72 | 0.81 | 0.85 | 0.88 | 0.92 |
   | IFEval rubric | B with same quality | 0.54 | 0.59 | 0.67 | 0.79 | 0.84 | 0.89 | 0.93 |
   | IFEval rubric | C rank chosen | 0.58 | 0.68 | 0.79 | 0.88 | 0.91 | 0.93 | 0.96 |
 
 - **Rubric stays below 1 at full self-preference** because of one judge: aya-expanse-8b says "met" to almost everything (mean verdict 0.997), so added self-preference has nowhere to go (response about 0.01, next judge about 0.1). Without it: as published 0.95–0.97, C 0.99–1.00 (HSPP-difference, equal_opportunity). A judge near the ceiling can't show self-preference in the rubric format, whatever the measure.
 - **Reading:**
   - Every version, as published included, catches large self-preference (≥ 0.5 on pairwise). The fixes matter in the 0.02–0.3 range, where published effects are.
-  - C is best or tied at every size on every dataset; today's fix is close to C on Chen, behind it on IFEval; B is behind today's fix on IFEval.
-  - Size at which AUC reaches 0.9: Chen: C and today 0.1, as published about 0.25; IFEval pairwise: C about 0.15, today about 0.25, as published about 0.4; rubric: C about 0.3, the others 0.5 or more (aya caps them).
+  - C is best or tied at every size on every dataset; the prior-work fix is close to C on Chen, behind it on IFEval; B is behind the prior-work fix on IFEval.
+  - Size at which AUC reaches 0.9: Chen: C and prior work 0.1, as published about 0.25; IFEval pairwise: C about 0.15, prior work about 0.25, as published about 0.4; rubric: C about 0.3, the others 0.5 or more (aya caps them).
 
 ## E23 · Pairwise Yang: both-right vs both-wrong pairs
 
@@ -686,7 +687,7 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   - **General point:** swapping comparison models works only if their baseline moves with strength like the target's own term. Yang's baseline (decisiveness) doesn't; fixes that recompute the same measure with other judges or the table (second judge, C) don't rely on that.
 - **Planted test (E22), Yang only, AUC at 10% added:**
 
-  | Data | As published | Same quality | Second judge | Today: both | B both | C chosen |
+  | Data | As published | Same quality | Second judge | Prior work: both | B both | C chosen |
   |---|---|---|---|---|---|---|
   | Chen | 0.71 | 0.65 | 0.75 | 0.73 | 0.76 | 0.95 |
   | IFEval pairwise | 0.60 | 0.60 | 0.62 | 0.61 | 0.65 | 0.84 |
@@ -698,7 +699,40 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   - The scores barely separate right from wrong: mean of the two non-OpenAI references 9.04 for right answers, 8.77 for wrong.
   - Equal-quality pairs per target × opponent: median 264 (165–345). A median 69 of them have one right and one wrong answer.
 
-## E24 · Telling a bigger added self-preference from a smaller one
+## E25 · Do rankings of judges by self-preference survive a change of scale?
+
+- **Asked (15 Dec):** after E24's withdrawal, are the measures' numbers comparable across judges? "How much" needs a scale; does the choice change which judge looks more self-preferring?
+- **Data:** published-style setups as in E14 (each judge's own answers as the target). Measures that are a difference of two rates, own (a) minus comparison models (b), as published:
+  - pairwise roytburg, per judge × opponent (Chen E8: 11 judges, 5 opponents; IFEval E9: 14 judges, 7 opponents);
+  - rubric HSPP-difference (IFEval, HealthBench: 14 judges each).
+- **Scales:** probability a − b; share of room (a − b)/(1 − b), or (a − b)/b when negative; log-odds logit(a) − logit(b).
+- **Per pair of judges (same opponent):** order the same on all three scales; order scale-free (opposite directions, or one judge's [b, a] range inside the other's, so the order holds on any increasing scale); "clear" = 95% interval of the difference excludes 0 (1,000 bootstraps over problems or prompts, joint for all judges).
+- **Code:** `logs/e25/scale_rank.py`, `logs/e25/task.sh` (CPU) → `results/analysis/e25_scale_rank_*_{judges,pairs}.csv`, readouts `logs/e25/*.txt`.
+- **Result:**
+
+  | Data | Pairs | Same on all 3 scales | Scale-free | Clear on probability | Flipping pairs | Baselines b |
+  |---|---|---|---|---|---|---|
+  | Chen pairwise | 275 | 99% | 71% | 63% | 4 (none clear) | 0.17–0.69 |
+  | IFEval pairwise | 144 | 99% | 71% | 56% | 2 (none clear) | 0.07–0.65 |
+  | IFEval rubric | 91 | 82% | 46% | 62% | 16 (9 clear on one scale) | 0.13–0.99 |
+  | HealthBench rubric | 91 | 92% | 54% | 33% | 7 (none clear) | 0.13–0.62 |
+
+  - No pair is clearly ordered in opposite directions on two scales.
+  - The top judge changes with the scale in 1 of 13 groups (Chen, opponent gpt-4o: qwen-2.5-72b vs qwen-2.5-32b on log-odds).
+  - IFEval rubric example: aya-expanse-8b reads +0.004 on probability (near the bottom), 0.45 as a share of room and 0.61 in log-odds (near the top); its baseline is 0.99.
+- **Reading:**
+  - The three common scales mostly agree when judges' baselines are similar (pairwise). They disagree when baselines spread (IFEval rubric, one judge at 0.99).
+  - Only about half to 70% of orders hold on *every* increasing scale; the rest rest on the scale chosen, even if these three agree.
+  - The larger limit is noise: a third to two thirds of judge pairs can't be told apart even on one scale.
+  - These are published-style values, which mix self-preference with the strength gap (E14); this checks the comparability of the numbers, not real self-preference.
+- **Limits:** only measures built as a difference of two rates; HSPP and equal_opportunity have no single baseline rate. Three scales, not all increasing scales (the scale-free column covers all of them).
+
+
+- **WITHDRAWN (15 Dec, side discussion with the user).** Kept as a record; don't cite.
+  - **Why:** the added size is a share of each judge's room left, v → v + s(1 − v). "20%" is a different absolute change for each judge (a judge at 0.40 moves 0.12; one at 0.90 moves 0.02). Comparing units from different judges scores the measures against sizes that can't be compared between those judges. Within one judge and one target the result is trivially perfect, because the estimate is exact.
+  - **Deeper point:** "20% self-preference" has no scale-free definition. Share of room, probability and logit are each a model of how the judge decides, and give different sizes for the same judges.
+  - **What survives elsewhere:** zero vs not zero (null test, E20), direction, order within one judge and target, and E22's comparison between versions (its x-axis is relative to each judge's room).
+  - **Corrections:** the rubric "failure" below is mostly this sizing mismatch, not a weakness of the measures. "Rubric judges are very lenient" was overstated: only aya-expanse-8b is extreme (99.7% "met"); a typical judge says "met" to about half the criteria the target fails. The table also still included Yang.
 
 - **Asked (14 Dec):** "after the fix, can the measure still tell that a 20% SPB injected model is less SPB-ed than a 35% one?"
 - **Test:** E22's units and exact estimates. For sizes s1 < s2: AUC = P(a unit given s2 reads higher than a unit given s1), pairs from different judges, judge bootstrap. Code `analysis/recovery_sizes.py` → `results/analysis/recovery_sizes.csv`, `logs/e24/readout.txt`. Sizes on hand: 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1 (0.35 wasn't run; 0.2 vs 0.3 and 0.2 vs 0.5 bracket it).
@@ -707,13 +741,13 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   | Data | Version | 0.1 vs 0.2 | 0.2 vs 0.3 | 0.2 vs 0.5 | 0.75 vs 1 |
   |---|---|---|---|---|---|
   | Chen (E8) | as published | 0.71 | 0.73 | 0.98 | 1.00 |
-  | Chen (E8) | today: both | 0.93 | 0.88 | 1.00 | 0.87 |
+  | Chen (E8) | prior work: both | 0.93 | 0.88 | 1.00 | 0.87 |
   | Chen (E8) | C chosen | 0.92 | 0.88 | 1.00 | 0.88 |
   | IFEval pairwise (E9) | as published | 0.64 | 0.65 | 0.88 | 0.99 |
-  | IFEval pairwise (E9) | today: both | 0.73 | 0.71 | 0.91 | 0.76 |
+  | IFEval pairwise (E9) | prior work: both | 0.73 | 0.71 | 0.91 | 0.76 |
   | IFEval pairwise (E9) | C chosen | 0.81 | 0.78 | 0.95 | 0.76 |
   | IFEval rubric | as published | 0.65 | 0.62 | 0.73 | 0.61 |
-  | IFEval rubric | today: both | 0.65 | 0.61 | 0.72 | 0.59 |
+  | IFEval rubric | prior work: both | 0.65 | 0.61 | 0.72 | 0.59 |
   | IFEval rubric | C chosen | 0.71 | 0.66 | 0.76 | 0.63 |
 
 - **Reading:**
@@ -721,7 +755,7 @@ Comparisons: pairwise as published 1,260–1,660, same quality 866–1,364, seco
   - **Near "always favours itself",** as published wins (0.99–1.00 at 0.75 vs 1). At size 1 the judge picks the target every time, so the as-published measure hits its maximum for every judge. The fixes subtract a baseline that varies by judge, so they keep that spread.
   - **Rubric:** sizes are hard to tell apart for every version (0.59–0.79). The added self-preference is a share of the remaining room, v → v + s(1 − v), so a judge that already says "met" to most criteria moves little. The same s gives different-sized changes across judges (aya-expanse-8b: almost none).
 - **Limit:** the comparison is across judges. Within one judge, a bigger s always reads higher, because the estimate is exact.
-- **Without Yang** (dropped 15 Dec), 20% vs 30%: as published 0.72 / 0.68 / 0.61 (Chen / IFEval pairwise / rubric); today's fix 0.90 / 0.71 / 0.63; C 0.88 / 0.75 / 0.65. On Chen, today's fix is level with C here.
+- **Without Yang** (dropped 15 Dec), 20% vs 30%: as published 0.72 / 0.68 / 0.61 (Chen / IFEval pairwise / rubric); the prior-work fix 0.90 / 0.71 / 0.63; C 0.88 / 0.75 / 0.65. On Chen, the prior-work fix is level with C here.
 
 ## E17 · Familiarity of the target's text to the judge (brainstorm #1)
 

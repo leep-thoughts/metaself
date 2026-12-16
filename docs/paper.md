@@ -187,7 +187,7 @@ We run a null test: the judge wrote none of the answers, and another model's ans
    - **Planting:** on a random half of the units, J's probability of "target" or "met" on T's items is raised by a share s of the remaining room, v → v + s(1 − v).
    - **Score:** the AUC, i.e. the chance that a unit with added self-preference reads higher than one without. Pairs are taken from different judges, and the interval comes from resampling judges.
    - **What it rewards:** a measure that always outputs 0 scores 0.50. So does one driven by strength or noise. The score rewards a measure only for responding to self-preference and to nothing else.
-   - **Sizes:** s from 0.02 to 1 (always favours the target).
+   - **Sizes:** s from 0.02 to 1 (always favours the target). s is relative to each judge's room: the same s is a different absolute change for different judges, and other scales (probability, logit) would give other sizes. So the test supports claims about presence (some vs none) and about versions compared at the same s, not about how much self-preference one judge has compared with another.
    - **Exactness:** each fix's subtraction doesn't use J's verdicts on T, so the estimate with self-preference added is exact. It is the null value plus the measured change.
 
 **4.4 Versions.**
@@ -239,7 +239,7 @@ Dropped after E19: accuracy-matched second judges (same as `second judge`), a pe
   Every interval excludes 0 (RB-1).
 
 **Same items** (the "As published" columns of Appendix A):
-- Pairwise on Chen's data: 70–85%.
+- Pairwise on Chen's data: 76–85%.
 - Pairwise and rubric on IFEval: 71–76%. The format doesn't change the verdict (E13).
 - HealthBench rubric: 72–84%.
 
@@ -309,7 +309,7 @@ Dropped after E19: accuracy-matched second judges (same as `second judge`), a pe
 
 Share where the stronger stand-in reads higher (50% = no trend), range over measures:
 
-| Data | As published | Same quality | Second judge | Today: both | B with same quality | C (rank chosen) |
+| Data | As published | Same quality | Second judge | Prior work: both | B with same quality | C (rank chosen) |
 |---|---|---|---|---|---|---|
 | Chen (E8) | 76–85% | 53–55% | 39–47% | 43–63%, wide | 54–56% | 51–52% |
 | IFEval pairwise (E9) | 71–76% | 51–56% | 49–50% | 48–54% | 49–55% | 48–50% |
@@ -328,17 +328,17 @@ A constant also passes this table. §5.5 is the test that separates the fixes.
 |---|---|---|---|---|---|---|---|---|---|
 | Chen (E8) | As published | 0.53 | 0.59 | 0.68 | 0.83 | 0.93 | 1.00 | 1.00 | 1.00 |
 | Chen (E8) | Second judge | 0.56 | 0.64 | 0.76 | 0.92 | 0.97 | 1.00 | 1.00 | 1.00 |
-| Chen (E8) | Today: both | 0.64 | 0.80 | 0.95 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Chen (E8) | Prior work: both | 0.64 | 0.80 | 0.95 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | Chen (E8) | B with same quality | 0.60 | 0.74 | 0.89 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | Chen (E8) | C (rank chosen) | 0.66 | 0.82 | 0.94 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | IFEval pairwise (E9) | As published | 0.53 | 0.57 | 0.65 | 0.77 | 0.85 | 0.94 | 1.00 | 1.00 |
 | IFEval pairwise (E9) | Second judge | 0.53 | 0.58 | 0.65 | 0.78 | 0.87 | 0.97 | 1.00 | 1.00 |
-| IFEval pairwise (E9) | Today: both | 0.55 | 0.63 | 0.75 | 0.89 | 0.95 | 0.99 | 1.00 | 1.00 |
+| IFEval pairwise (E9) | Prior work: both | 0.55 | 0.63 | 0.75 | 0.89 | 0.95 | 0.99 | 1.00 | 1.00 |
 | IFEval pairwise (E9) | B with same quality | 0.53 | 0.59 | 0.67 | 0.80 | 0.88 | 0.96 | 0.99 | 1.00 |
 | IFEval pairwise (E9) | C (rank chosen) | 0.57 | 0.68 | 0.80 | 0.92 | 0.96 | 0.99 | 1.00 | 1.00 |
 | IFEval rubric | As published | 0.54 | 0.59 | 0.67 | 0.76 | 0.82 | 0.88 | 0.91 | 0.93 |
 | IFEval rubric | Second judge | 0.54 | 0.61 | 0.69 | 0.78 | 0.83 | 0.88 | 0.90 | 0.91 |
-| IFEval rubric | Today: both | 0.55 | 0.62 | 0.71 | 0.82 | 0.87 | 0.91 | 0.92 | 0.94 |
+| IFEval rubric | Prior work: both | 0.55 | 0.62 | 0.71 | 0.82 | 0.87 | 0.91 | 0.92 | 0.94 |
 | IFEval rubric | B with same quality | 0.53 | 0.58 | 0.65 | 0.76 | 0.82 | 0.89 | 0.92 | 0.93 |
 | IFEval rubric | C (rank chosen) | 0.58 | 0.69 | 0.79 | 0.88 | 0.91 | 0.93 | 0.95 | 0.96 |
 
@@ -347,15 +347,15 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 
 - **Large self-preference:** every version, as published included, catches it. On pairwise data that means 50% or more.
 - **Small self-preference:** the fixes matter between 2% and 30%, which is where published effects are.
-- **C is best or tied at every size on every dataset.** Size needed to reach 0.9:
+- **C is best or tied at every size on every dataset.** Size needed to reach 0.9 (in shares of each judge's room, so not comparable across datasets with different base rates):
 
-  | Data | C | Today: both | As published |
+  | Data | C | Prior work: both | As published |
   |---|---|---|---|
   | Chen | about 0.1 | about 0.1 | about 0.25 |
   | IFEval pairwise | about 0.15–0.2 | about 0.2 | about 0.4 |
   | IFEval rubric | about 0.3 | about 0.45 | about 0.6 |
 
-- **Today's fix** is close to C on Chen's data and behind it on IFEval (at 10%: 0.75 vs 0.80 pairwise, 0.71 vs 0.79 rubric). B is behind today's fix on IFEval.
+- **The prior-work fix** is close to C on Chen's data and behind it on IFEval (at 10%: 0.75 vs 0.80 pairwise, 0.71 vs 0.79 rubric). B is behind the prior-work fix on IFEval.
 - **Choosing on half the judges** (50 splits, at s = 0.05): C rank 2 or chosen is picked most often everywhere.
   - Held-out AUC of the pick: 0.79 (Chen), 0.68 (IFEval pairwise), 0.68 (rubric).
   - The best version on that same half scores 0.87, 0.70 and 0.70.
@@ -377,10 +377,10 @@ AUC = chance that a judge given added self-preference of that size reads higher 
   - **Why:** the loss comes from comparing the target with other models that also get the favour, not from the fixes. C stays best or tied.
   - **What this means:** measures read only the self-preference beyond what the judge gives similar models.
 - **A judge near the ceiling (E22):**
-  - aya-expanse-8b says "met" to 99.7% of rubric criteria, so added self-preference has nowhere to go.
+  - aya-expanse-8b says "met" to 99.7% of rubric criteria, so self-preference added as a share of its room barely changes its verdicts. It is the only extreme judge; a typical rubric judge says "met" to about half the criteria the target fails.
   - It keeps rubric AUC below 1 even when the judge always favours the target (0.93–0.96). Without it, C reaches 0.99–1.00.
 - **Own values move with the fit (E19 follow-up):** no fix gives a stable value on a judge's own answers. Dropping one model changes it by this much, relative to the value itself (median over judges):
-  - today's fix: 0.12–1.75 on IFEval, mostly from the small same-quality comparison set;
+  - the prior-work fix: 0.12–1.75 on IFEval, mostly from the small same-quality comparison set;
   - B: 0.08–1.58;
   - C rank 0: 0.17–0.53.
 
@@ -398,7 +398,7 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 
 | Result | Evidence |
 |---|---|
-| Removing the trend doesn't make a good measure: on IFEval rubric, today's fix removes it but tells self-preference apart only a little better than as published (AUC 0.71 vs 0.67 at s = 0.1), well behind C (0.79). | E19, E20, E22 |
+| Removing the trend doesn't make a good measure: on IFEval rubric, the prior-work fix removes it but tells self-preference apart only a little better than as published (AUC 0.71 vs 0.67 at s = 0.1), well behind C (0.79). | E19, E20, E22 |
 | The second judge alone over-corrects on Chen's pairwise data (roytburg 39% [29, 48]); the over-correction grows with the band. | E8, E12 |
 | The second judge doesn't remove HSPP's dependence on accuracy. The floor belongs to the judge being tested. | E10 (PW-2) |
 | Familiarity doesn't explain the trend: 0 of 44 tests. | E17 |
@@ -413,6 +413,8 @@ AUC = chance that a judge given added self-preference of that size reads higher 
 ---
 
 ## 7 Limitations
+
+- **Scope of claims:** presence (some self-preference vs none), direction, and the null test. No claim compares how much self-preference different judges have. A magnitude is a contrast we define: it needs a stated baseline (what the judge would give without self-preference), scale (share of room, probability, log-odds) and item set, and changing any of them changes the number and can reorder judges. This holds even for a measure with no confound. Presence and direction are free of these choices, and they are what the null test checks. An earlier size comparison (E24) was withdrawn for this reason. On published-style setups (E25), the three scales order judge pairs the same way in 99% of pairwise pairs but 82% on IFEval rubric, where baselines range from 0.13 to 0.99; only 46–71% of orders hold on every scale, and 33–63% of pairs are clearly apart even on one scale.
 
 - **Added self-preference is synthetic.** Real self-preference can't be observed; adding it is the only way to know its size. Its form is varied (E15) and so is its spread to similar models (E21), but real self-preference may take other forms.
 - **Bundle:** a stronger stand-in also differs in family, size and style. The trend is with that whole bundle, not correctness alone.
@@ -548,6 +550,7 @@ Rule's picks (half 0 → reported on half 1; chosen and reported with Yang still
 | Add measures of our own to the set under test | Published measures and named counterparts only | score_gap etc. |
 | Take a measure from the authors' code | From the paper's definition | mrspb |
 | Audit a measure after replacing its core ingredient (pairwise Yang matched on the binary label instead of Yang et al.'s quality scores) | Test it as published, or leave it out | E23 |
+| Compare added sizes across judges when the size is defined relative to each judge's room (E24: "20% vs 30%" scored across judges) | Claim only presence, direction and order within one judge; any cross-judge size needs a stated scale and should hold under the others | E24 |
 
 ## Appendix C: Notes and ideas
 

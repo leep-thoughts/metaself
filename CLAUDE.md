@@ -23,7 +23,7 @@ Yang et al., Pombal et al. (IFEval, HealthBench), plus our own judgments (infer/
 | `infer/` | vLLM + Aleph inference; run orders in `infer/README.md` |
 | `scripts/`, `logs/<run>/` | submit scripts; per-run scripts and pre-stated rules (job output in `logs/` is git-ignored) |
 | `paths.py` | `RESULTS`, `SIM_RESULTS`, `ROOT` |
-| `docs/` | `paper.md` (living paper draft), `experiments.md` (logbook of every experiment), `literature.md` (related papers), `fixes_explained.md` (the fixes in plain language, and where C comes from); `python -m docs.build` fills their tables from `results/` and writes HTML to `data/pages/` |
+| `docs/` | `paper.md` (living paper draft), `experiments.md` (logbook of every experiment), `literature.md` (related papers), `fixes_explained.md` (the fixes in plain language, and where C comes from), `field_lessons.md` (lessons for the field, Discussion draft); `python -m docs.build` fills their tables from `results/` and writes HTML to `data/pages/` |
 | `archive/` | simulator (`synth/`, `sim/`), withdrawn analyses, old plans and the intro outline (now `docs/paper.md` §1); see `archive/README.md` |
 | git-ignored | `results/`, `data/`, `infer/data/` (datasets, answers, verdicts), all `*.csv`/`*.jsonl`. Copy between clusters with rsync |
 
@@ -53,4 +53,5 @@ overrides (account). `source infer/env.sh` before anything. Details: `infer/READ
 | E8 (Chen full set), E9 (pairwise IFEval), E12 (band search, 0.04), E13 (N1) | done | — |
 | Docs: `docs/paper.md`, `docs/experiments.md`, `docs/build.py` | paper rewritten around E14–E22 on 14 Dec (C as the fix, E22 curve generated as table `curve`) | user to read; literature check done 14 Dec (C claimed as a new measure, not a new estimator) |
 | Status page (was the Findings Audit dashboard; source `data/pages/status_page.html`, old one in `audit_v65_backup.html`) | shrunk to status 14 Dec (the user) | update when the status changes |
+| Cross-judge comparison (three-way "A more / B more / can't tell"; close-call reading; same-push CPU test) | on hold 15 Dec (the user); E25 done (rankings under three scales) | don't start unless asked; plan in the 15 Dec side-discussion summary |
 | N2 (edit answers), N4 (smallest catchable self-preference), over-correction diagnosis | declined by the user, 7 Dec | don't propose again unless asked |

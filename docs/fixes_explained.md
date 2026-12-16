@@ -1,7 +1,7 @@
 # How the fixes work, in plain language
 
 A companion to `paper.md` §4.4. It explains each fix with a small worked example, then where the table fill (C) comes from.
-The numbers in the examples are made up to show the arithmetic; real results are in `experiments.md` (E19–E24). Yang et al.'s measure was dropped from the audit on 15 Dec; the numbers here leave it out.
+The numbers in the examples are made up to show the arithmetic; real results are in `experiments.md` (E19–E22). Yang et al.'s measure was dropped from the audit on 15 Dec; the numbers here leave it out.
 
 ---
 
@@ -21,7 +21,7 @@ The numbers in the examples are made up to show the arithmetic; real results are
 
 ---
 
-## 2 Today's fix, from prior work: same quality + a second judge
+## 2 The prior-work fix: same quality + a second judge
 
 ### Step 1: compare with models of the same quality
 
@@ -55,7 +55,7 @@ The numbers in the examples are made up to show the arithmetic; real results are
 
 ### Both steps
 
-Same quality first, then subtract a second judge's same-quality value. This is "today's fix" or "both" in the tables.
+Same quality first, then subtract a second judge's same-quality value. This is "the prior-work fix" or "both" in the tables.
 
 ---
 
@@ -138,8 +138,8 @@ For comparison, on the same table:
 - **Telling self-preference apart (E20, E22):**
   - Add a known self-preference to half the judges: raise their chance of favouring the target by a share s of the remaining room.
   - Score: how often a judge with it reads higher than one without (0.5 = coin flip; a constant scores 0.5).
-  - At 10% added: as published 0.65–0.68; today's fix 0.71–0.95; C 0.79–0.94.
-- **Telling sizes apart (E24):** add s1 to some judges and s2 to others; how often does a judge given more read higher?
+  - At 10% added: as published 0.65–0.68; the prior-work fix 0.71–0.95; C 0.79–0.94.
+
 
 ---
 

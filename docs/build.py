@@ -18,7 +18,7 @@ import pandas as pd
 
 from paths import RESULTS, ROOT
 
-DOCS = [os.path.join(ROOT, "docs", f) for f in ("paper.md", "experiments.md", "literature.md", "fixes_explained.md")]
+DOCS = [os.path.join(ROOT, "docs", f) for f in ("paper.md", "experiments.md", "literature.md", "fixes_explained.md", "field_lessons.md")]
 PAGES = os.path.join(ROOT, "data", "pages")
 VERSIONS = ["as published", "same quality", "second judge", "both"]
 PW = ["equal_opportunity", "hspp", "roytburg"]   # Yang et al. dropped from the audit (15 Dec)
@@ -164,7 +164,7 @@ def t_band():
             "HSPP-difference, HSPP-ratio, HSPP-ratio (instance), roytburg, equal_opportunity.")
 
 
-CURVE_FIXES = [("as published", "As published"), ("second judge", "Second judge"), ("both (band 0.04)", "Today: both"),
+CURVE_FIXES = [("as published", "As published"), ("second judge", "Second judge"), ("both (band 0.04)", "Prior work: both"),
                ("B both (band 0.04)", "B with same quality"), ("C rank chosen", "C (rank chosen)")]
 
 
